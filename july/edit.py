@@ -6,7 +6,7 @@ from contextlib import contextmanager
 
 from PIL import Image, ImageDraw, ImageOps
 
-from .media import RATE, command, ff
+from .media import RATE, command
 from .sky import GOLD, ICE, WHITE, diagram, label
 
 
@@ -143,6 +143,3 @@ def render(folder, topic, shots, cfg, assets, repair=False):
             finally:
                 if src:
                     src.close()
-    ff("-i", folder/"master.mp4", "-vf",
-       f"fps={len(shots)*fps/total},scale=180:320,tile={len(shots)}x1",
-       "-frames:v", 1, folder/"contact.jpg")

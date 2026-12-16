@@ -57,7 +57,13 @@ def analyze(path, transcript="", comments=()):
     """Measure the work itself. Popularity must be independently supplied by its owner."""
     frames = scan(path)
     diffs = np.abs(np.diff(frames.astype(np.float32), axis=0)).mean(axis=(1, 2))
-    cuts = [round((i + 1) / 5, 1) for i, v in enumerate(diffs) if v > 28]
+    cuts = cut_times(diffs)
+    windows = [0.0, *cuts, len(frames)/5]
+    timeline = []
+    for a,b in zip(windows,windows[1:]):
+        segment = frames[round(a*5):round(b*5)]
+        timeline.append({"start":a,"end":b,"brightness":round(float(segment.mean()),2),
+                         "contrast":round(float(segment.std()),2)})
     try:
         wave = samples(path, rate=8000)
     except subprocess.CalledProcessError:
@@ -66,7 +72,24 @@ def analyze(path, transcript="", comments=()):
     rms = np.sqrt((wave[:full*1600].reshape(full, 1600)**2).mean(axis=1))
     return {"file": Path(path).name, "sample_seconds": len(frames) / 5, "sample_cap_s": 180,
             "opening_motion": round(float(diffs[:15].mean()), 3), "cut_candidates_s": cuts,
+            "segments": timeline, "cuts_in_opening": sum(s <= 3 for s in cuts),
             "estimated_shot_s": round(len(frames) / (5 * (len(cuts) + 1)), 2),
             "audio_active": round(float((rms > .01).mean()), 3) if full else None,
             "opening_text": transcript.strip()[:65], "ending_text": transcript.strip()[-65:],
             "questions": [s[:90] for s in comments if "?" in s or "？" in s][:8]}
+
+def cut_times(diffs, hz=5):
+    """Local contrast change is a candidate cut, never ground truth."""
+    found = []
+    for i,v in enumerate(diffs):
+        window = diffs[max(0,i-hz):i+hz+1]
+        median = np.median(window)
+        threshold = max(6., median*2.6, median+4*np.median(np.abs(window-median)))
+        if v <= threshold:
+            continue
+        if found and (i-found[-1])/hz < .55:
+            if v > diffs[found[-1]]:
+                found[-1] = i
+        else:
+            found.append(i)
+    return [round((i+1)/hz,2) for i in found]

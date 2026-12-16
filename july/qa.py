@@ -5,7 +5,7 @@ import subprocess
 import numpy as np
 from PIL import Image
 
-from .media import RATE, command, samples, scan
+from .media import RATE, command, ff, samples, scan
 from .storage import digest
 
 
@@ -55,11 +55,55 @@ def inspect(folder, shots, cfg):
     clean = lambda x: re.sub(r"\W+", "", x)
     if clean(visible) != clean("".join(s["line"] for s in shots)):
         errors.append("captions")
+    if not caption_times(srt, shots, fps):
+        errors.append("caption_timing")
     with Image.open(folder/"cover.png") as art:
         if art.size != (720,1280):
             errors.append("cover")
         art.verify()
+    if not errors:
+        contact_sheet(folder,shots,fps)
     return {"pass": not errors, "errors": errors, "sha256": digest(path),
             "width": w, "height": h, "fps": rate, "seconds": runtime,
             "audio_seconds": round(len(a)/RATE, 3), "rms": round(rms, 4), "peak": round(peak, 4),
             "motion": stats, "scope": "technical_only", "human_review_required": True}
+
+
+def caption_times(srt, shots, fps):
+    """Reconcile each subtitle with exactly one shot and its narration."""
+    def parse(text):
+        if not re.fullmatch(r"\d\d:[0-5]\d:[0-5]\d,\d{3}", text):
+            raise ValueError("SRT timestamp")
+        h,m,s,ms = map(int,re.split("[:,]",text))
+        return 3600*h+60*m+s+ms/1000
+
+    blocks = srt.strip().split("\n\n")
+    seen = [""]*len(shots)
+    last = 0.
+    try:
+        for n, block in enumerate(blocks,1):
+            idx, span, line = block.split("\n",2)
+            start,end = map(parse,span.split(" --> "))
+            if idx != str(n) or start < last or end <= start or not line.strip():
+                return False
+            matches = [k for k,s in enumerate(shots) if s["start"]/fps-.001 <= start
+                       and end <= (s["start"]+s["frames"])/fps+.001]
+            if len(matches)!=1:
+                return False
+            seen[matches[0]] += line
+            last = end
+    except ValueError:
+        return False
+    clean = lambda s:re.sub(r"\W+","",s)
+    return bool(shots) and all(clean(line)==clean(shot["line"]) for line,shot in zip(seen,shots))
+
+
+def contact_sheet(folder, shots, fps):
+    """Seek into the encoded master, not a template or an estimated constant shot length."""
+    sheet = Image.new("RGB",(180*len(shots),320))
+    for i,shot in enumerate(shots):
+        when = (shot["start"]+shot["frames"]/2)/fps
+        rgb = ff("-ss",when,"-i",folder/"master.mp4","-an","-frames:v",1,
+                 "-vf","scale=180:320","-pix_fmt","rgb24","-f","rawvideo","pipe:1")
+        sheet.paste(Image.frombytes("RGB",(180,320),rgb),(180*i,0))
+    sheet.save(folder/"contact.jpg",quality=94)

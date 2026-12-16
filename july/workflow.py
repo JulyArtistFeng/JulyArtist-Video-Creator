@@ -1,5 +1,6 @@
 """Single-account production queue. Validate each agent boundary before advancing."""
 import json
+import sqlite3
 import sys
 import time
 from datetime import date
@@ -178,5 +179,11 @@ def tick(db,cfg):
         row = db.db.execute("SELECT id,state FROM jobs WHERE slot=?",(slot,)).fetchone()
         if row:
             return dict(row)
-    jid = db.create(cfg,slot)
+    try:
+        jid = db.create(cfg,slot)
+    except sqlite3.IntegrityError:
+        other = db.db.execute("SELECT id,state FROM jobs WHERE slot=?",(slot,)).fetchone()
+        if not other:
+            raise
+        return dict(other)
     return Pipeline(db,jid).run()
