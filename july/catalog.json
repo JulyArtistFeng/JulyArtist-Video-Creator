@@ -1,0 +1,154 @@
+[
+  {
+    "id": "spin",
+    "hook": "月亮没在转？",
+    "title": "为什么月球总是同一面朝着我们？",
+    "tags": [
+      "月球",
+      "潮汐锁定",
+      "自转",
+      "月亮",
+      "moon"
+    ],
+    "shots": [
+      {
+        "scene": "portrait",
+        "camera": "望远镜特写，沿月海缓慢推进",
+        "line": "每次抬头，月亮好像都是这张脸。",
+        "label": "认准这张脸"
+      },
+      {
+        "scene": "free",
+        "camera": "俯视，跟随金色标记，固定朝向",
+        "line": "要是它真的不转，盯住这颗金点。",
+        "label": "假设｜没有自转"
+      },
+      {
+        "scene": "half",
+        "camera": "轨道对照，拉出视线与背面",
+        "line": "绕到地球另一边，金点就藏到背面了。",
+        "label": "半圈后 · 看不到金点"
+      },
+      {
+        "scene": "lock",
+        "camera": "俯视追踪，标记始终指向地心",
+        "line": "可真实的月球，一边绕，一边转。",
+        "label": "实际｜同步自转"
+      },
+      {
+        "scene": "lap",
+        "camera": "俯视全景，沿轨迹绘出角度弧",
+        "line": "绕地球一圈，自己也刚好转一圈。",
+        "label": "公转一圈 = 自转一圈"
+      },
+      {
+        "scene": "portrait",
+        "camera": "回到望远镜，定格同一个标记",
+        "line": "所以我们总看见大致相同的一面。这叫潮汐锁定。",
+        "label": "潮汐锁定"
+      }
+    ],
+    "source": "https://science.nasa.gov/skywatching/faq/",
+    "quote": "the Moon rotates at the same rate as it orbits our planet",
+    "claim": "月球自转和公转周期相同，地球上看到的月面大致相同。",
+    "question": "把目光放在金点上，半圈后你还能看到它吗？",
+    "series": "月球观察室"
+  },
+  {
+    "id": "phase",
+    "hook": "月牙被谁咬了？",
+    "title": "月亮变弯，是被地球挡住了吗？",
+    "tags": [
+      "月相",
+      "月牙",
+      "moon phase",
+      "满月",
+      "新月"
+    ],
+    "shots": [
+      {
+        "scene": "crescent",
+        "camera": "月牙特写，亮缘推近",
+        "line": "月亮缺了这么一块，是地球挡住了光吗？",
+        "label": "是谁挡住了光？"
+      },
+      {
+        "scene": "light",
+        "camera": "拉远展示平行的太阳光",
+        "line": "平常的月相，跟地球的影子无关。",
+        "label": "太阳光从右侧来"
+      },
+      {
+        "scene": "phase",
+        "camera": "从暗到明演示受光面",
+        "line": "太阳总能照亮大约半个月球。",
+        "label": "亮的一半"
+      },
+      {
+        "scene": "phase2",
+        "camera": "镜头移至地球方向，展现不同相位",
+        "line": "我们能看见多少亮面，取决于观察角度。",
+        "label": "从地球看"
+      },
+      {
+        "scene": "crescent",
+        "camera": "月牙渐退，保留暗部轮廓",
+        "line": "下次看到月牙，你能勾出整个圆吗？",
+        "label": "补上这条暗边"
+      }
+    ],
+    "source": "https://science.nasa.gov/skywatching/faq/",
+    "quote": "our view of the Moon changes",
+    "claim": "月相随观测者看到的受光面比例变化。",
+    "question": "试着沿月牙的两个尖，补出完整的月亮。",
+    "series": "月球观察室"
+  },
+  {
+    "id": "tilt",
+    "hook": "满月就有月食？",
+    "title": "为什么不是每次满月都有月食？",
+    "tags": [
+      "月食",
+      "月全食",
+      "eclipse",
+      "轨道倾角"
+    ],
+    "shots": [
+      {
+        "scene": "red",
+        "camera": "红月特写，边缘光穿过阴影",
+        "line": "每个月都有满月，怎么没见每月都有月食？",
+        "label": "月食去哪了？"
+      },
+      {
+        "scene": "shadow",
+        "camera": "侧视，光束越过地球，描出影锥",
+        "line": "月食要等月球走进地球的影子。",
+        "label": "地球的影子"
+      },
+      {
+        "scene": "tilt",
+        "camera": "侧视，在基准面上绘制倾斜轨道",
+        "line": "可月球的轨道，相对地球公转的平面，歪了约五度。",
+        "label": "倾角约 5°"
+      },
+      {
+        "scene": "miss",
+        "camera": "侧向跟随月球越过影区",
+        "line": "大多时候，满月从影子上方或下方溜过去了。",
+        "label": "错过影区"
+      },
+      {
+        "scene": "hit",
+        "camera": "影锥中月球逐渐变暗",
+        "line": "等满月正好穿进影子，月食才登场。",
+        "label": "进入影区"
+      }
+    ],
+    "source": "https://science.nasa.gov/moon/eclipses/",
+    "quote": "orbit is tilted about 5 degrees",
+    "claim": "月球轨道倾斜约五度，因此并非每个满月都有月食。",
+    "question": "把轨道放平，每次满月会怎样？",
+    "series": "月球观察室"
+  }
+]
