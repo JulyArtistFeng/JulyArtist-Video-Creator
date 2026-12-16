@@ -1,0 +1,110 @@
+"""Console interface. Never submits a social post."""
+import argparse
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+from . import media,operations,research,workflow
+from .storage import Studio
+
+
+def parser():
+    p = argparse.ArgumentParser(prog="july",description="七月 · 本地短视频制片室")
+    p.add_argument("--root",default=os.getenv("JULY_HOME","studio"))
+    p.add_argument("--config",help="本地 JSON 配置")
+    subs = p.add_subparsers(dest="cmd",required=True)
+    for cmd in ("doctor","list","memory","dashboard","tick","research","queue","work"):
+        subs.add_parser(cmd)
+    create = subs.add_parser("run")
+    create.add_argument("--topic")
+    create.add_argument("--repeat",action="store_true")
+    for cmd in ("approve","reject","receipt","history","retry"):
+        s = subs.add_parser(cmd)
+        s.add_argument("job")
+        if cmd=="approve":
+            s.add_argument("--reviewed-rights-facts-aigc",action="store_true",required=True)
+        if cmd=="receipt":
+            s.add_argument("item_id")
+        if cmd=="retry":
+            s.add_argument("--recover-interrupted",action="store_true")
+    subs.add_parser("metrics").add_argument("csv")
+    a = subs.add_parser("analyze")
+    a.add_argument("file")
+    a.add_argument("--transcript")
+    return p
+
+
+def execute(db,args):
+    cfg = workflow.config(research.read_json(args.config) if args.config else {})
+    cmd = args.cmd
+    if cmd=="doctor":
+        return {"ffmpeg":media.binary(),"font":media.font_path(),"voices":cfg["voices"],
+                "espeak":shutil.which("espeak-ng"),"windows_sapi_candidate":sys.platform=="win32",
+                "piper":shutil.which("piper"),"local_models_configured":cfg["models"],
+                "paid_calls":False,"auto_upload":False}
+    if cmd=="research":
+        return research.collect(cfg)
+    if cmd=="analyze":
+        txt = Path(args.transcript).read_text("utf-8-sig") if args.transcript else ""
+        return media.analyze(Path(args.file).resolve(),txt)
+    if cmd=="queue":
+        return {"queued":db.create(cfg)}
+    if cmd=="work":
+        first = db.db.execute("SELECT id FROM jobs WHERE state='queued' ORDER BY created LIMIT 1").fetchone()
+        return workflow.Pipeline(db,first[0]).run() if first else {"queue":"empty"}
+    if cmd=="run":
+        if args.topic:
+            cfg["topic"] = args.topic
+        if args.repeat:
+            cfg["allow_repeat"] = True
+        return workflow.Pipeline(db,db.create(cfg)).run()
+    if cmd=="tick":
+        return workflow.tick(db,cfg)
+    if cmd=="metrics":
+        return operations.ingest(db,args.csv)
+    if cmd=="list":
+        return [dict(r) for r in db.db.execute("SELECT id,topic,series,state,slot FROM jobs ORDER BY created DESC")]
+    if cmd=="history":
+        return db.history(args.job)
+    if cmd=="memory":
+        return [dict(r) for r in db.db.execute("SELECT * FROM memory")]
+    if cmd=="retry":
+        job = db.job(args.job)
+        if args.recover_interrupted:
+            with db.atomic():
+                db.transition(args.job,"running","failed")
+        elif job["state"] not in ("failed","rejected"):
+            raise ValueError("仅重试失败或退回任务")
+        replacement = cfg if args.config else json.loads(job["config"])
+        jid = db.create(replacement)
+        db.event(jid,"orchestrator","retry",{"previous":args.job})
+        return workflow.Pipeline(db,jid).run()
+    if cmd=="approve":
+        return {"manual_delivery":operations.approve(db,args.job,args.reviewed_rights_facts_aigc)}
+    if cmd=="receipt":
+        operations.receipt(db,args.job,args.item_id)
+        return {"state":"reported","verified_by_api":False}
+    if cmd=="reject":
+        with db.atomic():
+            db.transition(args.job,"review","rejected")
+        return {"state":"rejected"}
+    return {"dashboard":str(db.root/"index.html")}
+
+
+def main():
+    args = parser().parse_args()
+    db = Studio(args.root)
+    try:
+        result = execute(db,args)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        if isinstance(result,dict) and result.get("state") in ("rejected","failed"):
+            raise SystemExit(2)
+    except Exception as exc:
+        message = str(exc) if type(exc) in (ValueError,RuntimeError,PermissionError) else type(exc).__name__
+        print("操作未完成 · "+message,file=sys.stderr)
+        raise SystemExit(1) from None
+    finally:
+        operations.dashboard(db)
+        db.db.close()

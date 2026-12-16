@@ -26,3 +26,25 @@ jobs:
           python -m pip install .
       - name: Unit, integration and render tests
         run: python -m unittest discover -v
+      - name: Render three reproducible review samples
+        if: github.event_name != 'pull_request'
+        run: |
+          python -m july doctor
+          python -m july run --topic spin
+          python -m july run --topic phase
+          python -m july run --topic tilt
+          python -m july list
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: JulyArtist-review
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            studio/index.html
+            studio/*/master.mp4
+            studio/*/cover.png
+            studio/*/contact.jpg
+            studio/*/captions.srt
+            studio/*/douyin.txt
+            studio/*/*.json
