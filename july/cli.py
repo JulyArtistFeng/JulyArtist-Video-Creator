@@ -15,7 +15,7 @@ def parser():
     p.add_argument("--root",default=os.getenv("JULY_HOME","studio"))
     p.add_argument("--config",help="本地 JSON 配置")
     subs = p.add_subparsers(dest="cmd",required=True)
-    for cmd in ("doctor","list","memory","dashboard","tick","research","queue","work"):
+    for cmd in ("doctor","verify","list","memory","dashboard","tick","research","queue","work"):
         subs.add_parser(cmd)
     create = subs.add_parser("run")
     create.add_argument("--topic")
@@ -44,6 +44,8 @@ def execute(db,args):
                 "espeak":shutil.which("espeak-ng"),"windows_sapi_candidate":sys.platform=="win32",
                 "piper":shutil.which("piper"),"local_models_configured":cfg["models"],
                 "paid_calls":False,"auto_upload":False}
+    if cmd=="verify":
+        return verify_sources(cfg)
     if cmd=="research":
         return research.collect(cfg)
     if cmd=="analyze":
@@ -91,6 +93,27 @@ def execute(db,args):
             db.transition(args.job,"review","rejected")
         return {"state":"rejected"}
     return {"dashboard":str(db.root/"index.html")}
+
+
+def verify_sources(cfg):
+    """Probe trusted sources independently. Do not call models or reserve a production slot."""
+    from urllib.parse import urlsplit
+    settings = cfg | {"verify_online":True,"require_signals":False}
+    result = research.collect(settings)
+    counts = {url:sum(s["source"]==url for s in result["signals"]) for url in cfg["feeds"]}
+    checks = []
+    for item in research.catalog(settings) if not cfg["discovery"] else []:
+        try:
+            evidence = research.check(item,settings)
+            checks.append({"id":item["id"],"host":urlsplit(evidence["url"]).hostname,
+                           "status":"matched","sha256":evidence["document_sha256"]})
+        except (OSError, ValueError) as exc:
+            checks.append({"id":item["id"],"status":"unverified","error":type(exc).__name__})
+    passed = all(counts.values()) and not result["feed_errors"] and all(
+        x["status"]=="matched" for x in checks)
+    return {"state":"verified" if passed else "failed","retrieved_at":result["time"],
+            "feed_counts":[{"host":urlsplit(k).hostname,"items":v} for k,v in counts.items()],
+            "feed_errors":result["feed_errors"],"source_cards":checks}
 
 
 def main():

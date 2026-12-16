@@ -34,6 +34,9 @@ jobs:
           python -m july run --topic phase
           python -m july run --topic tilt
           python -m july list
+          for video in studio/*/master.mp4; do
+            python -m july analyze "$video" > "$(dirname "$video")/shot-analysis.json"
+          done
       - uses: actions/upload-artifact@v6
         if: github.event_name != 'pull_request'
         with:
