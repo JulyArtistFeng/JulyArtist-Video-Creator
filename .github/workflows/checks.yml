@@ -13,10 +13,10 @@ jobs:
     env:
       JULY_E2E: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Prepare local fonts, speech and encoder
@@ -34,7 +34,7 @@ jobs:
           python -m july run --topic phase
           python -m july run --topic tilt
           python -m july list
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: github.event_name != 'pull_request'
         with:
           name: JulyArtist-review

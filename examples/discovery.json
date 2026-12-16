@@ -1,0 +1,23 @@
+{
+  "discovery": true,
+  "feeds": [
+    "https://www.nasa.gov/feed/"
+  ],
+  "article_hosts": [
+    "www.nasa.gov",
+    "science.nasa.gov"
+  ],
+  "focus": [
+    "moon",
+    "lunar"
+  ],
+  "series": "月球观察室",
+  "style": "原创卡通科普，深蓝与暖金，统一光照。背景有明显纵深，边缘清晰。",
+  "character": "同一只橙尾的小狐狸天文学家，穿藏蓝飞行服，胸前有金色的月牙徽章。",
+  "models": [
+    "qwen3:8b"
+  ],
+  "require_model": true,
+  "require_signals": true,
+  "budget_cents": 0
+}
