@@ -41,8 +41,12 @@ jobs:
           PY
       - name: Start a CPU language model in local mode
         run: |
-          docker run -d --name writer --publish 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama
-          curl --silent --fail --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:11434/api/version
+          docker run -d --name writer --publish 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama@sha256:fd07cd63f1f4bd2243d7d85d1b1b0ab89404ce29f21ad87128bf5e75426c93d8
+          for attempt in {1..30}; do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:11434/api/version; then break; fi
+            if [ "$attempt" = 30 ]; then docker logs --tail 10 writer; exit 1; fi
+            sleep 2
+          done
           docker exec writer ollama pull qwen2.5:1.5b
       - name: Collect signals, check sources, write, render and transcribe the final mix
         run: |
