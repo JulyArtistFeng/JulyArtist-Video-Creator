@@ -4,10 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "julyartist-video-creator"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local short-form video production, editorial review and learning for one creator"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26,<3","Pillow>=10.2,<13","imageio-ffmpeg>=0.6,<0.7"]
+
+[project.optional-dependencies]
+film = ["opencv-python-headless>=4.10,<5"]
 
 [project.scripts]
 july = "july.cli:main"
@@ -16,4 +19,4 @@ july = "july.cli:main"
 packages = ["july"]
 
 [tool.setuptools.package-data]
-july = ["*.json", "*.html"]
+july = ["*.json", "*.html", "*.c"]

@@ -149,7 +149,7 @@ class Case(unittest.TestCase):
         def speech(r, shots):
             for i in range(len(shots)):
                 (r.folder/f"v{i}.wav").write_bytes(b"fixture")
-            return [np.zeros(48000)]*len(shots)
+            return [.1*np.sin(np.arange(48000)*.04)]*len(shots)
         def cut(folder,*args):
             (folder/"master.mp4").write_bytes(b"fixture")
         with patch.object(providers.Router,"narrate",speech), patch("july.audio.mix"), \

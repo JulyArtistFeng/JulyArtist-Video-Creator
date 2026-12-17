@@ -18,7 +18,7 @@ DEFAULT = {
     "max_reworks":1,"metrics_inbox":"","discovery":False,"article_hosts":[],
     "series":"今日新知","style":"冷暖对照，真实运动，连续光照","character":"同一位原创卡通讲解员",
     "observatory":False,"score_only":False,"asset_pool":"","max_age_hours":0,"metrics_mapping":{},
-    "verify_speech":False
+    "verify_speech":False,"voice_mastering":False,"pitch_room":False,"observations":""
 }
 
 CONTRACTS = {
@@ -48,6 +48,10 @@ def config(overrides):
         raise ValueError("列表项必须是字符串")
     if cfg["require_model"] and not cfg["models"]:
         raise ValueError("需要指定本地模型")
+    if "recorded" in cfg["voices"] and cfg["voices"]!=["recorded"]:
+        raise ValueError("授权录音需要单独指定，不允许自动换配音")
+    if cfg["pitch_room"] and (not cfg["models"] or not (cfg["discovery"] or cfg["catalog"])):
+        raise ValueError("多方案创作需配置本机模型以及动态发现或自有题库")
     if cfg["score_only"] and cfg["verify_speech"]:
         raise ValueError("纯配乐无法核听旁白")
     if cfg["observatory"] and (cfg["discovery"] or cfg["catalog"]):
@@ -131,6 +135,8 @@ class Pipeline:
         else:
             fact = self.step("fact",lambda:research.check(topic,cfg))
         draft = self.step("writer",lambda:providers.script(picked,fact,refs,cfg,route))
+        if draft["origin"]=="pitch_room":
+            topic=topic | {"hook":draft["hook"]}
         board = self.step("storyboard",lambda:providers.storyboard(topic,draft))
         plan = self.step("director",lambda:providers.direct(topic,board))
 
@@ -152,7 +158,13 @@ class Pipeline:
                 self.clips=audio.load_clips(paths)
             else:
                 self.clips = route.narrate(plan["shots"])
-            return {"timeline":edit.timing(plan["shots"],self.clips,cfg["fps"]),"mode":"narrated",
+            from .audition import assess,soften
+            if cfg["voice_mastering"]:
+                self.clips=[soften(x) for x in self.clips]
+            timing=edit.timing(plan["shots"],self.clips,cfg["fps"])
+            if cfg["voices"]==["recorded"]:
+                timing[0]["credit"]=" · ".join(filter(None,[timing[0].get("credit"),(folder/"narrator.txt").read_text("utf-8")]))
+            return {"timeline":timing,"mode":"narrated","acoustics":[assess(x) for x in self.clips],
                     "voice_hashes":[digest(folder/f"v{i}.wav") for i in range(len(self.clips))]}
 
         timeline = self.step("sound",speak)["timeline"]

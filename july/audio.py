@@ -32,7 +32,11 @@ foreach ($line in $lines) {
 
 def voice(folder, lines, engine, custom=None):
     paths = [folder / f"v{i}.wav" for i in range(len(lines))]
-    if engine == "kokoro":
+    if engine == "recorded":
+        from .audition import recorded
+        credit=recorded(paths,lines)
+        (folder/"narrator.txt").write_text(credit,"utf-8")
+    elif engine == "kokoro":
         from .speech import synthesize
         synthesize(paths,lines)
     elif engine == "sapi":

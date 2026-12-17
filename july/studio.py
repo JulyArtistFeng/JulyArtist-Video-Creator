@@ -92,7 +92,7 @@ def page(db,nonce,selected="",message="",busy=False):
         script="".join(f'<li><em>{n:02}</em><span>{esc(s)}</span></li>' for n,s in enumerate(writer.get("lines",[]),1))
         controls=""
         if state=="review":
-            controls=form("approve",'<label><input required type="checkbox" name="checked" value="yes"> 已核对成片、事实、素材权利与 AI 声明</label>',"通过并导出")
+            controls=form("approve",'<label><input required type="checkbox" name="checked" value="yes"> 已听完整片，确认人声自然、画面清楚，已核对事实、素材权利与 AI 声明</label>',"通过并导出")
             controls+=form("reject",button="退回",kind="secondary")
         if state=="ready":
             controls=('<p>文件已导出到本机任务的 delivery 目录。请在抖音官方客户端确认账号、声明并自行发布。</p>'

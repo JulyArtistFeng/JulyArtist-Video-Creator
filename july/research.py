@@ -14,6 +14,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from .media import analyze
+from . import editorial
 from .storage import digest
 
 
@@ -107,6 +108,8 @@ def collect(cfg):
                 raise ValueError("权重越界")
             signals.append({"title":item["title"][:160],"source":item["source"][:160],
                             "type":item["type"],"weight":weight})
+    if cfg.get("observations"):
+        signals.extend(editorial.social(read_json(cfg["observations"]),now,cfg["max_age_hours"] or 48))
     if cfg["require_signals"] and not signals:
         raise ValueError("没有取得指定研究信号")
     return {"signals":signals, "feed_errors":errors, "time":now,"filtered":dropped,
@@ -121,13 +124,15 @@ def reverse(cfg, trend, router):
         src = Path(ref["file"]).resolve()
         text = Path(ref["transcript"]).read_text("utf-8-sig") if ref.get("transcript") else ""
         result = analyze(src, text, ref.get("comments", []))
+        result["technique"]=editorial.study(result,text,ref.get("comments",[]))
+        result["fingerprints"]=sorted(editorial.fingerprints(text[:24000]))
         result.update(source=ref["source"],sha256=digest(src),audience=ref.get("audience"))
         if cfg["models"] and text:
             result["reading"] = router.ask(
                 "分析转录的开头承诺、叙事转折、节奏与评论需求，只归纳方法。返回 JSON 对象，"
                 "键 hook, pivot, rhythm, demand，禁止复制语句。", {"text":text[:4500],"data":result})
         reports.append(result)
-    length = statistics.median(r["estimated_shot_s"] for r in reports) if reports else None
+    length = statistics.median(r["median_segment_s"] for r in reports) if reports else None
     return {"references":reports,"reference_shot_s":length,
             "questions":[q for r in reports for q in r["questions"]] +
                         [s["title"] for s in trend["signals"] if s["type"]=="demand"]}
@@ -215,7 +220,7 @@ def rank(studio, cfg, trend, analysis, jid, candidates=None):
         if cfg["require_signals"] and not hits and not demand:
             continue
         memory = prior.get(p["series"],{})
-        factors = {"interest":min(15,sum(h["weight"] for h in hits)), "questions":min(6,2*demand),
+        factors = {"interest":editorial.evidence(hits), "questions":min(6,2*demand),
                    "specific_hook":int("？" in p["hook"]), "strategy":memory.get("lift",0),
                    "direction":3*int(any(match(s) or p["series"]==s for s in cfg["focus"]))}
         rows.append({"candidate":p,"factors":factors,"score":sum(factors.values()),

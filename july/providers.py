@@ -121,6 +121,10 @@ def script(selection,evidence,analysis,cfg,router):
                 if len(line)>10 and line in ref["opening_text"]+ref["ending_text"]:
                     raise ValueError("与参考片重合")
         return lines
+    if cfg.get("pitch_room"):
+        from .editorial import pitch
+        result=pitch(topic,evidence,analysis,router,validate)
+        return result | {"origin":"pitch_room","title":topic["title"],"hook":result["lines"][0]}
     original = {"lines":[s.get("line","") for s in shots]}
     origin = "computed" if cfg["observatory"] else "curated"
     if cfg["observatory"] and cfg["models"]:
@@ -184,6 +188,9 @@ def storyboard(topic,draft):
         purpose = "开场提问" if n==0 else "回收问题" if n==len(topic["shots"])-1 else "对照与解释"
         seq.append(sh | {"line":line,"purpose":purpose,
                          "sound":"钟音切入，旁白期间压低配乐" if n else "短扫频与第一个重音"})
+    if "directions" in draft:
+        for sh,brief in zip(seq,draft["directions"],strict=True):
+            sh.update(camera=brief["camera"],sound=brief["sound"])
     return {"shots":seq}
 
 

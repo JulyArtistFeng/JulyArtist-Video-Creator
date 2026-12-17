@@ -36,6 +36,9 @@ def parser():
     metrics=subs.add_parser("metrics")
     metrics.add_argument("csv")
     metrics.add_argument("--mapping",help="自有累计统计 CSV 的列名及单位配置")
+    listen=subs.add_parser("audition")
+    listen.add_argument("folder",type=Path)
+    listen.add_argument("--line",default="你听，雨停了。它却把最后一格电，给了这朵花。")
     a = subs.add_parser("analyze")
     a.add_argument("file")
     a.add_argument("--transcript")
@@ -49,6 +52,9 @@ def execute(db,args):
         from .studio import serve
         serve(db.root,cfg,args.port,args.daily,args.open)
         return {"state":"closed"}
+    if cmd=="audition":
+        from .audition import audition
+        return audition(args.folder.resolve(),cfg["voices"],args.line)
     if cmd=="doctor":
         return {"ffmpeg":media.binary(),"font":media.font_path(),"voices":cfg["voices"],
                 "espeak":shutil.which("espeak-ng"),"windows_sapi_candidate":sys.platform=="win32",
@@ -60,7 +66,9 @@ def execute(db,args):
         return research.collect(cfg)
     if cmd=="analyze":
         txt = Path(args.transcript).read_text("utf-8-sig") if args.transcript else ""
-        return media.analyze(Path(args.file).resolve(),txt)
+        from .editorial import study
+        data=media.analyze(Path(args.file).resolve(),txt)
+        return data | {"technique":study(data,txt,[])}
     if cmd=="queue":
         return {"queued":db.create(cfg)}
     if cmd=="work":
