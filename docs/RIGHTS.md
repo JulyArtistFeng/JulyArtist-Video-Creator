@@ -21,4 +21,11 @@
 | [Ollama](https://github.com/ollama/ollama)、[ComfyUI](https://github.com/Comfy-Org/ComfyUI) | 可选本地独立服务。模型、插件、参考图、训练素材和生成结果分别核查 |
 | [NASA 天文问答](https://science.nasa.gov/skywatching/faq/)、[月食说明](https://science.nasa.gov/moon/eclipses/) | 仅用于示例事实证据，月面、地球、星空和轨道由程序绘制。无需下载其影像，无官方背书 |
 
+## 科普数据、参考片及可选模型
+
+- [JPL 行星参数表](https://ssd.jpl.nasa.gov/planets/phys_par.html) 和 [NASA Science](https://science.nasa.gov/solar-system/planets/) 为行星周期计算提供数值。逐星页面收录在 worlds.json。程序重新绘制动画，不使用 NASA 图像做品牌标识。
+- [火星着陆测量对象](https://science.nasa.gov/svs/perseverance-rovers-descent-and-touchdown-on-mars/) 署名 NASA/JPL-Caltech。只作公开科学教育素材的技术分析。参考 [NASA 媒体使用说明](https://www.nasa.gov/nasa-brand-center/images-and-media/) 和来源页的第三方标记。参考片不随本项目发布，也不进入成片。分析许可和再发布权各自判断。
+- [Qwen 2.5 1.5B](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) 和 [Kokoro 1.1 中文](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 请查上游模型卡与 Apache 2.0 条款。下载的量化包、音色与词典还需核对各自声明。仓库未分发模型权重。
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 用于本地合成和回听，[Paraformer 中文识别模型](https://huggingface.co/csukuangfj/sherpa-onnx-paraformer-zh-small-2024-03-09) 用于技术测试。识别模型、训练数据和运行库可能有不同使用条件。商用前请确认具体版本的可用范围。可选工作流仅下载本次测试所需的公开资源，使用 GitHub 托管的标准运行器，未使用付费模型服务。
+
 请在本地保留授权凭据。licensed 标志仅记录操作者的声明，哈希只验证文件一致性。未经许可的素材不得进入发布流程。

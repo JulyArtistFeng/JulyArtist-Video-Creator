@@ -1,64 +1,62 @@
 # JulyArtist-Video-Creator
 
 [![Production checks](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/checks.yml/badge.svg)](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/checks.yml)
+[![Studio](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/studio.yml/badge.svg)](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/studio.yml)
+[![Windows](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/windows.yml/badge.svg)](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/windows.yml)
 
-**一个人的抖音制片室 · v0.1.0 研发预览版**
+**七月制片室 · v0.2.0 研发预览版**
 
-给系统一个内容方向、可信来源和可用素材。它能研究候选题、写旁白、安排分镜、制作竖屏视频、检查成片，并把你登记的作品表现带入下一轮决策。编排器、内容合同、轨道动画、配乐程序和审片逻辑由本项目原创实现。第三方工具、声音和模型各自保留权利。
+为一个抖音账号准备选题、制作竖屏短片、审片和复盘。用户确定商业方向、配置可信信息源和可用素材，在工作台决定作品能否发布。系统把已登记的作品表现用于下一轮选题和编剧。任务编排、证据核查、原创狐狸宇航员、行星动画、配乐和质检逻辑由本项目实现。第三方软件、声音和模型保留各自的权利。
 
-**现在可用**　单账号本地生产、人工确认交付和 CSV 数据复盘。开箱包含三条有来源的月球科普选题，无需在线模型即可验证完整媒体流程。开放题材的新脚本与镜头需要另配本地模型或有权使用的实拍素材。系统不会登录抖音、自动投稿或代替用户确认。
+**目前最适合**　用一个原创科普栏目验证生产流程。离线可制作四条行星短片和三条月球短片，逐帧计算天体、角色和镜头运动。新题材可用授权素材库、白名单文章和本机模型。当前为本机单账号设计，无付费调用路径，不登录抖音。每次实际发布均由本人在官方客户端完成。
 
-[查看测试与样片](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/checks.yml) · [部署和操作](docs/DEPLOY.md) · [模型与素材](docs/MODELS.md) · [工程合同](docs/AGENTS.md) · [验收记录](docs/VALIDATION.md) · [授权边界](docs/RIGHTS.md)
+[部署与日常操作](docs/DEPLOY.md) · [制作方式与素材](docs/MODELS.md) · [15 项协作合同](docs/AGENTS.md) · [测试与实测证据](docs/VALIDATION.md) · [平台与许可](docs/RIGHTS.md)
 
-## 直接看结果
+## 第一次使用
 
-打开最近一次成功的 main 工作流，登录 GitHub 后下载 Artifacts 中的 **JulyArtist-review**。解压并打开 index.html，逐条播放，可查看封面、分镜、证据和检测结果。构建产物保留 14 天，可用 Run workflow 再生成。审核包无账号、无私有素材、无运营数据库。
+**Windows**　安装 Python 3.11 或更高版本，建议 3.12。下载 [main 源码 ZIP](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/archive/refs/heads/main.zip)，解压后双击 `start-studio.cmd`。首次运行需要联网安装 Python 包。程序在本地虚拟环境里安装依赖并打开浏览器。请保留命令窗口，关闭时按 Ctrl+C。默认是配乐字幕版，制作不需要 API Key、GPU 或语音模型。
 
-| 短片 | 观众跟着看什么 |
-| --- | --- |
-| 月亮没在转？ | 对比固定方向与同步自转，追踪月球上的金点 |
-| 月牙被谁咬了？ | 观察受光面随观察角度发生的变化 |
-| 满月就有月食？ | 从侧面看月球如何错过或进入地球的影子 |
-
-这是程序逐帧绘制的示意动画。轨道和尺度有意简化。系统语音可用于验证节奏，公开商用前要复核音色、发音与许可。没有把示例当成电影级短片或真实爆款。
-
-## 五分钟上手
-
-需要 Python 3.11+、中文字体和中文语音。推荐在独立虚拟环境中运行。Windows 可用中文 SAPI，Ubuntu 请先执行 `sudo apt-get install ffmpeg fonts-noto-cjk espeak-ng`。
+**命令行**　在有中文字体和 Python 的机器上运行。Ubuntu 可先安装 ffmpeg 和 fonts-noto-cjk。生产数据默认写入当前目录的 studio/。
 
 ```bash
 git clone https://github.com/JulyArtistFeng/JulyArtist-Video-Creator.git
 cd JulyArtist-Video-Creator
 python -m pip install .
-python -m july doctor
-python -m july run
-python -m july list
+python -m july --config examples/observatory.json studio --open
 ```
 
-打开 **studio/index.html**。首次生产会生成 MP4、封面、SRT、文案、分镜、成本记录和质检报告。默认不重复已生产的选题。再运行两次可完成全系列。使用 `python -m july run --topic spin --repeat` 复测第一条。
+1. 在 [本机制片室](http://127.0.0.1:8765) 点「制作下一条」。第一期会把金星年、自转和平均太阳日放在一起比较。任务完成后检查分镜、字幕、声音、事实依据和质检结果。
+2. 满意时核对素材权利和 AI 声明，勾选后通过并导出。成片在 `studio/任务号/delivery/`。有问题就退回。自动审片无法替人判断作品是否有趣、是否适合账号。
+3. 上传至抖音官方客户端，核对账号、发布选项和声明并亲自确认。作品真实发布后再登记作品号。回填同一观察窗口的累计播放、点赞、评论、分享与完播率，查看「栏目复盘」。
+4. 下次制作会跳过已做选题。栏目完播偏低且有足够样本时，行星系列会将结论前置并重排镜头。示例池用尽后会停下，请提供新题材或启用有证据约束的动态发现。
 
-想看需求怎样影响选题，可在独立目录执行下列命令。示例问题会优先选出月食选题，不对应任何真实用户或榜单。
+## 我该选哪条生产路线
 
-```bash
-python -m july --root studio/practice --config examples/feedback.json run
-```
+| 场景 | 入口 | 额外要求 |
+| --- | --- | --- |
+| 《星际钟表店》四期 | [observatory.json](examples/observatory.json) | 配乐字幕，数据为离线快照。金星、水星、火星和木星的叙述随计算结果改变 |
+| 行星在线复核与模型开场 | [observatory-live.json](examples/observatory-live.json) | NASA 与 JPL 资料、Ollama 本地模型、中文语音。模型写开场问句，数值正文由程序生成 |
+| 本地中文神经配音与回听 | [voice.json](examples/voice.json) | 需另装本地合成、识别模型。先看[语音安装说明](docs/MODELS.md) |
+| 研究、模型开场、神经配音与回听 | [production.json](examples/production.json) | 需同时准备上述本地模型和在线证据源。记录匹配到的真实信号，无匹配时允许常青题 |
+| 月球观察室 | [offline.json](examples/offline.json) | 需中文语音。讲解同步自转、月相与月食 |
+| 新的卡通 IP、AI 科技或奇闻选题 | [discovery.json](examples/discovery.json) 或自有选题库 | 配置合法来源、素材、模型和风格。素材不足或引文不符时停止 |
+| 定时生产与复盘 | `studio --daily 09:00` | 保持服务运行。按本地日期去重。导入本人作品数据，逐条人工发布 |
+
+可直接查看 [CPU 模型制片](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/model.yml)、[浏览器两轮实测](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/studio.yml) 和 [真实参考片的测量结果](docs/mars-study.json)。登录 GitHub 后在成功的 Actions 运行页下载 Artifacts。样片包保存 14 天，失效后可由仓库维护者重新运行。视频包解压后打开 index.html。
 
 ## 产品目标与当前阶段
 
-共六个阶段，按验收条件跟踪。当前已通过 **阶段 2 的本地基线**，后续阶段有部分模块可运行。只有获得授权并跑通真实账号循环后才具备运营验收条件。
+一共六个阶段。**第 1、2 阶段的本地验收已通过，当前重点是第 3 阶段的开放选题。** 第 4 至 6 阶段已有可运行部分。真实账号的经营效果仍需现场验收。
 
-| 阶段 | 要达到的目标 | 当前证据与缺口 |
+| 阶段 | 验收目标 | 已验证与剩余工作 |
 | --- | --- | --- |
-| 1 · 工程底座 | 可追踪、可重试、控制预算 | 已跑通 SQLite 任务、合同校验、审计、零付费策略、测试与 CI |
-| 2 · 本地生产 | 从候选池到可播放成片 | 已跑通三条原创示意动画、配音、音乐、字幕、封面与独立技术质检 |
-| 3 · 自主创作 | 从新来源研究、拆片到新脚本和新素材 | 已实现 RSS/Atom、授权参考片分析、白名单文章、Ollama 和 ComfyUI 接口。待真实热门视频样本与本地模型联调、多来源交叉核查 |
-| 4 · 质量验收 | 原创 IP、电影级镜头、声音和叙事稳定 | 已实现逐镜头指令、技术拦截、有限返工与可选视觉复审。待角色跨镜头验证、连续动作、听感和人工盲评 |
-| 5 · 抖音运营 | 合规交付、作品数据、策略反馈 | 已实现审核包、人工回执、累计快照导入和策略更新。待首个授权账号真实发布与数据回流，未启用直发 |
-| 6 · 持续改进 | 连续多轮自主经营 | 待验证跨周选题收益、重复率、异常恢复、实际总成本，再评估更多账号与平台 |
+| 1 · 工程底座 | 可核查、可重试、可控成本 | SQLite 事务、合同、审计、调度、零付费策略与 CI 已跑通 |
+| 2 · 本地成片 | 从选题到可交付文件 | 已生成可播放动画、声音、字幕、封面、文案、分镜及技术质检包 |
+| 3 · 自主创作 | 新来源、拆片、脚本与可用镜头 | 已测公开 RSS、火星着陆实片、行星双来源数据、CPU 模型开场及授权素材匹配。开放题材连续生产、真实抖音竞品与多来源语义核查待验 |
+| 4 · 内容质量 | 稳定原创 IP、影视镜头、声音与叙事 | 已有统一角色、独立技术质检、有限返工和可选视觉复审。尚需真实生成镜头的跨镜头一致性、听感和人工盲评。示例定位为科普动画 |
+| 5 · 抖音运营 | 合规发布、作品数据、策略回流 | 浏览器已实测人工导出、测试回执、数据登记和下一条改稿。未连接真实账号，未验证官方投稿或后台自动取数 |
+| 6 · 持续改进 | 多轮真实数据驱动经营 | 两轮模拟反馈验证机制有效，仍需真实跨周样本、重复率、异常恢复、实际成本与收益评估 |
 
-## 如何把它用好
+## 运营建议
 
-- 先用一个栏目测试同一类观众每期最想解决的问题。把匿名需求、获准使用的参考片和可信事实来源分开维护。
-- 审核时同时听旁白、看无声画面。第一镜要能看懂问题，最后一镜必须兑现承诺。模型发现问题或素材不足时允许停产。
-- 先做小样，再开更贵的计算资源。当前版本没有付费调用路径。成本表只统计程序可计量的外部接口费。
-- 每次发布后登记作品号，在相同观察窗口导入数据。先看完播和互动，再决定下一期只改变哪个变量。不能从一条数据推断涨粉或收入。
+先把一个栏目做好。把观众问题、趋势信号、参考片、可再用素材和事实依据分开管理。样片优先检查开头的可读性和结尾是否兑现承诺。完成一轮后只改变一个变量，保留同口径数据。没有数据时不推测平台偏好，单条样片无法证明涨粉和收入。成本账只覆盖程序能计量的外部接口费，另行核算设备、电费和人工。

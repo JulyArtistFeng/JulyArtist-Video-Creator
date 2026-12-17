@@ -1,0 +1,91 @@
+{
+  "file": "Perseverance-landing-1080p.mp4",
+  "sample_seconds": 205.0,
+  "sample_cap_s": 300,
+  "phases": {
+    "opening": {
+      "motion": 3.094,
+      "audio_active": 0.867,
+      "rms_dbfs": -24.26
+    },
+    "tail": {
+      "motion": 0.001,
+      "audio_active": 0.0,
+      "rms_dbfs": -120.0
+    },
+    "body": {
+      "motion": 5.041,
+      "audio_active": 0.657,
+      "rms_dbfs": -22.82
+    }
+  },
+  "median_segment_s": 11.8,
+  "opening_motion": 3.094,
+  "cut_candidates_s": [
+    11.8,
+    12.8,
+    27.6,
+    198.6
+  ],
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 11.8,
+      "brightness": 69.17,
+      "contrast": 55.54,
+      "motion": 2.466,
+      "audio_active": 0.915,
+      "rms_dbfs": -23.74
+    },
+    {
+      "start": 11.8,
+      "end": 12.8,
+      "brightness": 6.86,
+      "contrast": 14.18,
+      "motion": 6.169,
+      "audio_active": 0.0,
+      "rms_dbfs": -120.0
+    },
+    {
+      "start": 12.8,
+      "end": 27.6,
+      "brightness": 55.57,
+      "contrast": 61.15,
+      "motion": 11.771,
+      "audio_active": 0.824,
+      "rms_dbfs": -20.4
+    },
+    {
+      "start": 27.6,
+      "end": 198.6,
+      "brightness": 60.02,
+      "contrast": 58.86,
+      "motion": 4.295,
+      "audio_active": 0.64,
+      "rms_dbfs": -22.98
+    },
+    {
+      "start": 198.6,
+      "end": 205.0,
+      "brightness": 32.4,
+      "contrast": 45.06,
+      "motion": 2.116,
+      "audio_active": 0.156,
+      "rms_dbfs": -32.06
+    }
+  ],
+  "cuts_in_opening": 0,
+  "estimated_shot_s": 41.0,
+  "audio_active": 0.651,
+  "opening_text": "",
+  "ending_text": "",
+  "questions": [],
+  "source": "https://science.nasa.gov/svs/perseverance-rovers-descent-and-touchdown-on-mars/",
+  "download": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a030000/a031200/a031250/Perseverance-landing-1080p.mp4",
+  "credit": "NASA/JPL-Caltech",
+  "duration": 205.033333,
+  "bytes": 264968243,
+  "sha256": "ec60dfbabaf4727c34df96edca18e8ca5af5df6440cd76df8ceddf20831b07d3",
+  "audience": null,
+  "method": "5 Hz luma differences & 200 ms audio windows. Candidate cuts only."
+}

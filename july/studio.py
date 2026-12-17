@@ -18,6 +18,15 @@ LABELS = {"queued":"排队中","running":"制作中","review":"待审片","ready
           "reported":"已登记","rejected":"退回","failed":"失败"}
 TYPES = {"mp4":"video/mp4","png":"image/png","jpg":"image/jpeg","txt":"text/plain; charset=utf-8",
          "json":"application/json; charset=utf-8","srt":"text/plain; charset=utf-8"}
+HELP = {"trend":"检查订阅网络、信号来源和时效设置。",
+        "viral":"检查参考片、转录路径和分析许可。",
+        "strategy":"当前没有可用的新选题。请补充题库，或核对匹配信号。演练可使用独立工作目录。",
+        "fact":"资料未能核对。请检查网络并复核原始出处。",
+        "writer":"检查本机模型、开场和每镜口播长度。",
+        "sound":"检查配音引擎、音色授权和本地模型路径。",
+        "production":"检查素材授权、摘要、时长和视频生成工作流。",
+        "editing":"检查中文字体、FFmpeg 与各段素材时长。",
+        "qa":"检查成片、独立复审模型及其环境变量。"}
 
 
 def esc(x):
@@ -73,6 +82,13 @@ def page(db,nonce,selected="",message="",busy=False):
             err=db.db.execute("SELECT role,payload FROM events WHERE job=? AND status='error' AND role!='orchestrator' ORDER BY seq DESC LIMIT 1",(jid,)).fetchone()
             notes='<p>检查项　'+esc("、".join(quality.get("errors",[])) or
                          (err[0]+" / "+json.loads(err[1])["type"] if err else "请查看任务日志"))+'</p>'
+            notes+='<p>'+esc(HELP.get(err[0],"请查看 history 中的失败步骤。") if err else
+                             "已退回。请复核内容和授权，调整配置后再制作。")+'</p>'
+        if quality.get("speech"):
+            speech=quality["speech"]
+            notes+=('<details><summary>查看逐镜语音识别结果</summary>'+
+                    "".join(f'<p>{r["shot"]+1:02}　{esc(r["heard"])}　·　字符错误率 {r["cer"]:.1%}</p>'
+                            for r in speech["shots"])+'</details>')
         script="".join(f'<li><em>{n:02}</em><span>{esc(s)}</span></li>' for n,s in enumerate(writer.get("lines",[]),1))
         controls=""
         if state=="review":

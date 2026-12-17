@@ -36,6 +36,8 @@ video,.waiting{display:block;max-width:100%;width:auto;aspect-ratio:9/16;max-hei
 section>small{color:var(--sun);letter-spacing:.08em}
 .numbers{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+details{margin-top:16px;color:var(--muted);font-size:14px}
+summary{cursor:pointer;color:var(--fresh)}
 ol{padding:0;margin:23px 0;list-style:none;border-top:1px solid var(--edge)}
 li{display:flex;gap:16px;padding:10px 0;border-bottom:1px solid var(--edge)}
 li em{font:12px monospace;line-height:24px;color:var(--muted)}
@@ -50,13 +52,13 @@ input:not([type=hidden],[type=checkbox]){display:block;width:100%;border:1px sol
 footer{margin:23px 0;overflow-wrap:anywhere}
 .empty{margin:13vh auto;max-width:420px}
 .notice{padding:10px 3.3vw}
-@media(max-width:1050px){main{grid-template-columns:1fr}aside{display:flex;gap:15px;align-items:center;overflow-x:auto}aside h2{display:none}.job{min-width:190px}.insights{min-width:215px;margin:0;padding:0;border:none}}
+@media(max-width:1050px){main{grid-template-columns:minmax(0,1fr)}.queue{display:flex;gap:12px;overflow-x:auto}aside h2{display:none}.job{min-width:190px}.insights{margin:4px 0;padding:0;border:none}.insights p,.insights small{display:inline;margin-right:10px}}
 @media(max-width:720px){body{font-size:14px}article{grid-template-columns:1fr;gap:24px}main{padding:12px 5vw}header strong{font-size:17px}header small{display:none}button{font-size:14px;padding:8px 14px}.preview video{max-height:55vh}section{padding-bottom:24px}}
 </style>
 </head>
 <body>
 <header><strong><i></i>七月制片室</strong><small>JULYARTIST　 /　 本地制作　 ·　 人工发布</small>{{create}}</header>
 {{notice}}
-<main><aside><h2>制作记录 <small>{{count}}</small></h2>{{menu}}<div class="insights"><small>栏目复盘</small>{{insights}}</div></aside>
+<main><aside><h2>制作记录 <small>{{count}}</small></h2><div class="queue">{{menu}}</div><div class="insights"><small>栏目复盘</small>{{insights}}</div></aside>
 {{review}}</main>
 </body></html>
