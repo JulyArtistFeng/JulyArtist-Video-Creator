@@ -1,0 +1,68 @@
+name: Local CPU model and primary sources
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/model.yml'
+      - 'examples/observatory-live.json'
+      - 'july/worlds.json'
+      - 'july/planetary.py'
+permissions:
+  contents: read
+jobs:
+  model:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      JULY_TRUST_LOCAL: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Prepare CPU runner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk espeak-ng
+          python -m pip install .
+      - name: Verify the table and four published summaries
+        run: python -m july --config examples/observatory-live.json verify
+      - name: Start local inference without cloud features
+        run: |
+          docker run -d --name workshop --publish 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama
+          for i in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:11434/api/version; then break; fi
+            sleep 2
+          done
+          docker exec workshop ollama pull qwen2.5:1.5b
+          docker exec workshop ollama list
+      - name: Write and render without script fallback
+        run: |
+          python -m july --config examples/observatory-live.json run
+          python - <<'PY'
+          import json, pathlib
+          job = next(pathlib.Path("studio").glob("*/writer.json")).parent
+          read = lambda name:json.loads((job/name).read_text(encoding="utf8"))
+          draft = read("writer.json")
+          assert draft["origin"] == "local_model_and_computed"
+          assert read("fact.json")["fresh"] and read("qa.json")["pass"]
+          assert read("cost.json")["external_api_cents"] == 0
+          print(json.dumps({"origin":draft["origin"],"opening":draft["lines"][0]},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: JulyArtist-CPU-film
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            studio/index.html
+            studio/*/master.mp4
+            studio/*/captions.srt
+            studio/*/contact.jpg
+            studio/*/douyin.txt
+            studio/*/cover.png
+            studio/*/*.json

@@ -16,7 +16,7 @@ def package(folder,topic,evidence,qa,shots):
     if not qa["pass"] or digest(folder/"master.mp4")!=qa["sha256"]:
         raise ValueError("质检未通过或视频已更改")
     credits = list(dict.fromkeys(s["credit"] for s in shots if s.get("credit")))
-    copy = "\n".join([topic["title"],topic["question"],"资料来源 "+evidence["url"],
+    copy = "\n".join([topic["title"],topic["question"],"资料来源 "+" ".join(evidence.get("sources",[evidence["url"]])),
                       *credits,"AI 辅助制作","#"+topic["series"]])
     if len(copy)>1000:
         raise ValueError("发布文案过长")

@@ -1,0 +1,16 @@
+{
+  "series": "星际钟表店",
+  "observatory": true,
+  "verify_online": true,
+  "models": [
+    "qwen2.5:1.5b"
+  ],
+  "require_model": true,
+  "focus": [
+    "金星"
+  ],
+  "voices": [
+    "espeak"
+  ],
+  "budget_cents": 0
+}

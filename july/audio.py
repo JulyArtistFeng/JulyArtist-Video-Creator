@@ -1,7 +1,6 @@
 """Speech providers, a deterministic score and a sidechain-style dialogue mix."""
 import json
 import os
-import shutil
 import subprocess
 import wave
 
@@ -85,16 +84,43 @@ def score(n, cues):
     return music
 
 
+def soundtrack(n, cues, shots):
+    """Original timepiece motif with scene-synchronous ticks and a resolving chord."""
+    bed = score(n,cues)*.38
+    rng = np.random.default_rng(525)
+    for cue,sh in zip(cues,shots,strict=True):
+        action=sh.get("action","")
+        beat={"spin":.38,"duel":.33,"dawn":1.32}.get(action,.66)
+        for k,start in enumerate(range(cue,n,int(beat*RATE))):
+            if k*beat>sh["speech_s"]+.25:
+                break
+            size=min(n-start,int(RATE*1.7))
+            t=np.arange(size)/RATE
+            pitch=[329.63,440,493.88,659.26,587.33,493.88,440,293.66][k%8]
+            if action=="answer":
+                pitch=[220,277.18,329.63,440][k%4]
+            attack=np.minimum(1,t*125)
+            bell=np.sin(2*np.pi*pitch*t)+.23*np.sin(2*np.pi*pitch*2.003*t)
+            click=rng.normal(0,.17,size)*np.exp(-t*210)
+            bed[start:start+size] += attack*(.077*bell*np.exp(-t*3.2)+click)
+        if action in ("dawn","arrival","answer"):
+            size=min(n-cue,3*RATE)
+            t=np.arange(size)/RATE
+            bed[cue:cue+size]+=.088*np.sin(np.pi*t/3)**2*np.sin(2*np.pi*(55*t+6*t*t))
+    return bed
+
+
 def mix(folder, shots, clips, fps, music_file=None, repair=False):
     n = sum(s["frames"] for s in shots) * RATE // fps
     cues = [s["start"] * RATE // fps for s in shots]
-    music = samples(music_file, n/RATE + 1) if music_file else score(n, cues)
+    music = samples(music_file,n/RATE+1) if music_file else (
+        soundtrack(n,cues,shots) if clips is None or shots[0]["scene"]=="observatory" else score(n,cues))
     if len(music) < n or not np.isfinite(music).all() or not music.any():
         raise ValueError("配乐长度或内容无效")
     music = music[:n] * (.22 / max(.22, np.abs(music).max()))
     out = np.zeros(n, dtype=np.float32)
     duck = np.ones(n, dtype=np.float32)
-    for start, clip in zip(cues, clips, strict=True):
+    for start, clip in (zip(cues,clips,strict=True) if clips is not None else ()):
         a = start + int(.14*RATE)
         b = a + len(clip)
         out[a:b] = clip

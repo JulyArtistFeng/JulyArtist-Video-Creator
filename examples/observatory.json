@@ -1,0 +1,9 @@
+{
+  "series": "星际钟表店",
+  "observatory": true,
+  "score_only": true,
+  "focus": [
+    "金星"
+  ],
+  "budget_cents": 0
+}

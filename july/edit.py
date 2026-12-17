@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from PIL import Image, ImageDraw, ImageOps
 
 from .media import RATE, command
+from . import observatory
 from .sky import GOLD, ICE, WHITE, diagram, label
 
 
@@ -27,8 +28,20 @@ def split(line):
     for p in parts:
         if out and len(out[-1])+len(p) < 12:
             out[-1] += "，" + p
+        elif len(p)<=12:
+            out.append(p)
         else:
-            out.extend(p[i:i+12] for i in range(0, len(p), 12))
+            while len(p)>12:
+                center=min(11,len(p)//2)
+                def cost(pos):
+                    cut_number=p[pos-1].isascii() and (p[pos].isascii() or p[pos] in "天年圈小")
+                    return (100*cut_number + abs(center-pos)
+                            -3*int(p[pos] in "却要约从才再只自能也又已就")
+                            +3*int(p[pos-1] in "约的把从第地"))
+                k=min(range(4,min(13,len(p)-2)),key=cost)
+                out.append(p[:k])
+                p=p[k:]
+            out.append(p)
     if not out:
         raise ValueError("空字幕")
     return out
@@ -94,6 +107,8 @@ def read_clip(path, fps, frames):
 
 
 def overlay(im, topic, sh, i, u, progress, caption, cover=False):
+    if sh["scene"]=="observatory":
+        return observatory.layout(im,topic,sh,i,u,progress,caption,cover)
     d = ImageDraw.Draw(im, "RGBA")
     d.rounded_rectangle((54, 87, 64, 111), 4, GOLD)
     label(d, (82, 98), topic["series"], 23, ICE, "lm", 340)
@@ -127,7 +142,12 @@ def render(folder, topic, shots, cfg, assets, repair=False):
                 for j in range(frames):
                     u = j / (frames-1)
                     t = (sh["start"]+j)/fps
-                    base = next(src) if src else diagram(sh["scene"], u*u*(3-2*u), t)
+                    if src:
+                        base = next(src)
+                    elif sh["scene"]=="observatory":
+                        base = observatory.picture(sh,u,t)
+                    else:
+                        base = diagram(sh["scene"], u*u*(3-2*u), t)
                     if external:
                         base = ImageOps.autocontrast(base, cutoff=.2, preserve_tone=True) if repair else base
                     if i == 0 and j == frames//2:

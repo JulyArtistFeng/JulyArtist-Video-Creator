@@ -102,7 +102,15 @@ def verify_sources(cfg):
     result = research.collect(settings)
     counts = {url:sum(s["source"]==url for s in result["signals"]) for url in cfg["feeds"]}
     checks = []
-    for item in research.catalog(settings) if not cfg["discovery"] else []:
+    if cfg["observatory"]:
+        from . import planetary
+        for world in planetary.worlds():
+            try:
+                proof = planetary.verify(world["key"],True)
+                checks.append({"id":world["key"],"status":"matched","hashes":proof["hashes"]})
+            except (OSError,ValueError) as exc:
+                checks.append({"id":world["key"],"status":"unverified","error":type(exc).__name__})
+    for item in research.catalog(settings) if not (cfg["discovery"] or cfg["observatory"]) else []:
         try:
             evidence = research.check(item,settings)
             checks.append({"id":item["id"],"host":urlsplit(evidence["url"]).hostname,

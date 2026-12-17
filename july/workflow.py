@@ -6,7 +6,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from . import audio,edit,operations,providers,qa,research
+from . import audio,edit,operations,providers,qa,research,planetary
 from .storage import digest,encode,save
 
 DEFAULT = {
@@ -16,7 +16,8 @@ DEFAULT = {
     "voices":["piper","sapi","espeak"] if sys.platform=="win32" else ["piper","espeak"],
     "model_cover":False,"model_music":False,"width":720,"fps":24,
     "max_reworks":1,"metrics_inbox":"","discovery":False,"article_hosts":[],
-    "series":"今日新知","style":"冷暖对照，真实运动，连续光照","character":"同一位原创卡通讲解员"
+    "series":"今日新知","style":"冷暖对照，真实运动，连续光照","character":"同一位原创卡通讲解员",
+    "observatory":False,"score_only":False
 }
 
 CONTRACTS = {
@@ -46,6 +47,8 @@ def config(overrides):
         raise ValueError("列表项必须是字符串")
     if cfg["require_model"] and not cfg["models"]:
         raise ValueError("需要指定本地模型")
+    if cfg["observatory"] and (cfg["discovery"] or cfg["catalog"]):
+        raise ValueError("行星计算不能与动态文章或外部题库共用")
     if cfg["discovery"]:
         if not (cfg["models"] and cfg["feeds"] and cfg["article_hosts"]) or cfg["catalog"]:
             raise ValueError("动态选题需要模型、订阅源和正文域名白名单，且不能同时指定题库")
@@ -110,16 +113,31 @@ class Pipeline:
         trend = self.step("trend",lambda:research.collect(cfg))
         refs = self.step("viral",lambda:research.reverse(cfg,trend,route))
         proposals = research.discover(db,cfg,trend,route) if cfg["discovery"] else None
+        if cfg["observatory"]:
+            proposals = planetary.candidates(cfg)
         with db.atomic():
             picked = self.step("strategy",lambda:research.rank(db,cfg,trend,refs,jid,proposals))
             topic = picked["selected"]
             db.db.execute("UPDATE jobs SET topic=?,series=? WHERE id=?",(topic["id"],topic["series"],jid))
-        fact = self.step("fact",lambda:research.check(topic,cfg))
+        if cfg["observatory"]:
+            fact = self.step("fact",lambda:planetary.verify(topic["world"],cfg["verify_online"]))
+            topic = planetary.develop(topic,fact,"结论前置" in picked["strategy"])
+            picked = picked | {"selected":topic}
+        else:
+            fact = self.step("fact",lambda:research.check(topic,cfg))
         draft = self.step("writer",lambda:providers.script(picked,fact,refs,cfg,route))
         board = self.step("storyboard",lambda:providers.storyboard(topic,draft))
         plan = self.step("director",lambda:providers.direct(topic,board))
 
         def speak():
+            if cfg["score_only"]:
+                self.clips = None
+                items=[]
+                for sh in plan["shots"]:
+                    sec=max(2.5,len(sh["line"])/5.8)
+                    items.append(range(round(sec*audio.RATE)))
+                return {"timeline":edit.timing(plan["shots"],items,cfg["fps"]),
+                        "voice_hashes":[],"mode":"instrumental"}
             self.clips = route.narrate(plan["shots"])
             return {"timeline":edit.timing(plan["shots"],self.clips,cfg["fps"]),
                     "voice_hashes":[digest(folder/f"v{i}.wav") for i in range(len(self.clips))]}
@@ -131,10 +149,15 @@ class Pipeline:
         def assets():
             self.assets = route.footage(timeline,topic)
             return {"assets":{k:{"filename":v.name,"sha256":digest(v)} for k,v in self.assets.items()},
-                    "renderer":"licensed_or_model" if "0" in self.assets else "orbital"}
+                    "renderer":"observatory" if cfg["observatory"] else
+                               "licensed_or_model" if "0" in self.assets else "orbital"}
 
         def review():
             result = qa.inspect(folder,timeline,cfg)
+            if cfg["observatory"]:
+                result["errors"].extend(planetary.audit(fact,timeline))
+                result["pass"]=not result["errors"]
+                result["scope"]="technical_and_orbital_consistency"
             if result["pass"] and cfg["vision_models"]:
                 result["editor"] = route.critique(timeline,fact)
                 if not result["editor"]["pass"] or result["editor"]["issues"]:

@@ -1,0 +1,42 @@
+[
+  {
+    "key": "venus",
+    "name": "金星",
+    "color": "#ffb458",
+    "spin_days": -243.018,
+    "orbit_years": 0.61519726,
+    "spin_check": "243 Earth days",
+    "year_check": "225 Earth days",
+    "url": "https://science.nasa.gov/venus/venus-facts/"
+  },
+  {
+    "key": "mercury",
+    "name": "水星",
+    "color": "#b9cadd",
+    "spin_days": 58.6462,
+    "orbit_years": 0.2408467,
+    "spin_check": "59 Earth days",
+    "year_check": "88 Earth days",
+    "url": "https://science.nasa.gov/mercury/facts/"
+  },
+  {
+    "key": "mars",
+    "name": "火星",
+    "color": "#fc7747",
+    "spin_days": 1.02595676,
+    "orbit_years": 1.8808476,
+    "spin_check": "24.6 hours",
+    "year_check": "687 Earth days",
+    "url": "https://science.nasa.gov/mars/facts/"
+  },
+  {
+    "key": "jupiter",
+    "name": "木星",
+    "color": "#ffbb92",
+    "spin_days": 0.41354,
+    "orbit_years": 11.862615,
+    "spin_check": "9.9 hours",
+    "year_check": "4,333 Earth days",
+    "url": "https://science.nasa.gov/jupiter/jupiter-facts/"
+  }
+]

@@ -5,7 +5,6 @@ import subprocess
 from functools import lru_cache
 from pathlib import Path
 
-import imageio_ffmpeg
 import numpy as np
 from PIL import ImageFont
 
@@ -13,7 +12,11 @@ RATE = 48000
 
 
 def binary():
-    return os.getenv("JULY_FFMPEG") or shutil.which("ffmpeg") or imageio_ffmpeg.get_ffmpeg_exe()
+    exe = os.getenv("JULY_FFMPEG") or shutil.which("ffmpeg")
+    if exe:
+        return exe
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
 
 
 def command(*args):
