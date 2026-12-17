@@ -12,7 +12,7 @@
 python -m july analyze local/reference.mp4 --transcript local/transcript.txt
 ```
 
-独立分析只测量前 180 秒，按 5 fps 采样。切点为局部变化估计，可能漏掉渐变或快速剪切。转录文件使用纯文本。把下面条目放进本地配置的 references 数组，才会在生产时影响研究与写作。
+独立分析只测量前 180 秒，默认按 20 fps 采样，历史火星参考片测试固定 5 fps。切点为局部变化估计，可能漏掉渐变或快速剪切。转录文件使用纯文本。把下面条目放进本地配置的 references 数组，才会在生产时影响研究与写作。
 
 ```json
 {

@@ -26,7 +26,7 @@ def measure():
             "-of","default=noprint_wrappers=1:nokey=1",str(file)]))
         if not 60<=duration<=300:
             raise ValueError(f"Unexpected duration: {duration}")
-        report=analyze(file,seconds=300)
+        report=analyze(file,seconds=300,hz=5)
         if abs(report["sample_seconds"]-duration)>.5 or len(report["segments"])<2:
             raise ValueError("Incomplete sample")
         return report | {"source":SOURCE,"download":MP4,"credit":"NASA/JPL-Caltech",

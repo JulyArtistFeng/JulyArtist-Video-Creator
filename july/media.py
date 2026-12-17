@@ -56,17 +56,21 @@ def scan(path, seconds=180, hz=5):
     return frames
 
 
-def analyze(path, transcript="", comments=(), seconds=180):
+def analyze(path, transcript="", comments=(), seconds=180, hz=20):
     """Measure the work itself. Popularity must be independently supplied by its owner."""
     if not 1 <= seconds <= 300:
         raise ValueError("分析时长必须在 1 到 300 秒之间")
-    frames = scan(path, seconds=seconds)
-    diffs = np.abs(np.diff(frames.astype(np.float32), axis=0)).mean(axis=(1, 2))
-    cuts = cut_times(diffs)
-    windows = [0.0, *cuts, len(frames)/5]
+    if hz not in (5,20):
+        raise ValueError("采样率仅支持 5 或 20")
+    frames = scan(path, seconds=seconds,hz=hz)
+    # Bound temporary memory on long references. Keep adjacent pairs across block boundaries.
+    diffs=np.concatenate([np.abs(np.diff(frames[i:i+129].astype("f"),axis=0)).mean(axis=(1,2))
+                          for i in range(0,len(frames)-1,128)])
+    cuts = cut_times(diffs,hz)
+    windows = [0.0, *cuts, len(frames)/hz]
     timeline = []
     for a,b in zip(windows,windows[1:]):
-        segment = frames[round(a*5):round(b*5)]
+        segment = frames[round(a*hz):round(b*hz)]
         timeline.append({"start":a,"end":b,"brightness":round(float(segment.mean()),2),
                          "contrast":round(float(segment.std()),2)})
     try:
@@ -78,22 +82,22 @@ def analyze(path, transcript="", comments=(), seconds=180):
     def stats(a,b):
         i,j=round(a*5),round(b*5)
         level=rms[i:j]
-        changes=diffs[i:j-1]
+        changes=diffs[round(a*hz):round(b*hz)-1]
         return {"motion":round(float(changes.mean()),3) if changes.size else None,
                 "audio_active":round(float((level>.01).mean()),3) if level.size else None,
                 "rms_dbfs":round(10*np.log10(max(float((level**2).mean()),1e-12)),2)
                             if level.size else None}
     for item in timeline:
         item.update(stats(item["start"],item["end"]))
-    duration=len(frames)/5
+    duration=len(frames)/hz
     phases={"opening":stats(0,min(duration,3)), "tail":stats(max(0,duration-3),duration)}
     if duration>6:
         phases["body"]=stats(3,duration-3)
     return {"file": Path(path).name, "sample_seconds": duration, "sample_cap_s": seconds,
-            "phases":phases, "median_segment_s":round(float(np.median(np.diff(windows))),2),
+            "sample_hz":hz,"phases":phases, "median_segment_s":round(float(np.median(np.diff(windows))),2),
             "opening_motion": phases["opening"]["motion"], "cut_candidates_s": cuts,
             "segments": timeline, "cuts_in_opening": sum(s <= 3 for s in cuts),
-            "estimated_shot_s": round(len(frames) / (5 * (len(cuts) + 1)), 2),
+            "estimated_shot_s": round(duration / (len(cuts) + 1), 2),
             "audio_active": round(float((rms > .01).mean()), 3) if full else None,
             "opening_text": transcript.strip()[:65], "ending_text": transcript.strip()[-65:],
             "questions": [s[:90] for s in comments if "?" in s or "？" in s][:8]}

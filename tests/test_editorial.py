@@ -42,6 +42,17 @@ class Direction(unittest.TestCase):
         router.ask.side_effect=[draft("谁在发光？")]*3
         with self.assertRaises(ValueError):providers.script(*args,router)
 
+    def test_camera_changes_near_block_boundary(self):
+        from july import media
+        from unittest.mock import patch
+        frames=np.zeros((320,128,72),dtype=np.uint8)
+        frames[128:214]=170
+        with patch.object(media,"scan",return_value=frames),patch.object(media,"samples",return_value=np.zeros(128000)):
+            report=media.analyze("fixture.mp4")
+        self.assertEqual(report["cut_candidates_s"],[6.4,10.7])
+        self.assertEqual(report["sample_seconds"],16)
+        self.assertEqual(report["segments"][1]["brightness"],170)
+
     def test_voice_gate(self):
         with self.assertRaises(ValueError):audition.assess(np.zeros(48000))
         high=np.sin(np.arange(48000)*2*np.pi*6000/48000)*.2
