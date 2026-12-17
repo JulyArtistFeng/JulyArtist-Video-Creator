@@ -1,0 +1,8 @@
+{
+  "series": "星际钟表店",
+  "observatory": true,
+  "focus": ["金星"],
+  "voices": ["kokoro"],
+  "verify_speech": true,
+  "budget_cents": 0
+}

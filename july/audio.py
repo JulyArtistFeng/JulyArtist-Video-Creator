@@ -32,7 +32,10 @@ foreach ($line in $lines) {
 
 def voice(folder, lines, engine, custom=None):
     paths = [folder / f"v{i}.wav" for i in range(len(lines))]
-    if engine == "sapi":
+    if engine == "kokoro":
+        from .speech import synthesize
+        synthesize(paths,lines)
+    elif engine == "sapi":
         (folder / "lines.json").write_text(json.dumps(lines, ensure_ascii=False), "utf-8")
         subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", SAPI],
                        cwd=folder, capture_output=True, check=True, timeout=130)

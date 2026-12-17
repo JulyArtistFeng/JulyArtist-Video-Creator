@@ -17,7 +17,8 @@ DEFAULT = {
     "model_cover":False,"model_music":False,"width":720,"fps":24,
     "max_reworks":1,"metrics_inbox":"","discovery":False,"article_hosts":[],
     "series":"今日新知","style":"冷暖对照，真实运动，连续光照","character":"同一位原创卡通讲解员",
-    "observatory":False,"score_only":False,"asset_pool":"","max_age_hours":0,"metrics_mapping":{}
+    "observatory":False,"score_only":False,"asset_pool":"","max_age_hours":0,"metrics_mapping":{},
+    "verify_speech":False
 }
 
 CONTRACTS = {
@@ -47,6 +48,8 @@ def config(overrides):
         raise ValueError("列表项必须是字符串")
     if cfg["require_model"] and not cfg["models"]:
         raise ValueError("需要指定本地模型")
+    if cfg["score_only"] and cfg["verify_speech"]:
+        raise ValueError("纯配乐无法核听旁白")
     if cfg["observatory"] and (cfg["discovery"] or cfg["catalog"]):
         raise ValueError("行星计算不能与动态文章或外部题库共用")
     if cfg["discovery"]:
@@ -141,7 +144,7 @@ class Pipeline:
                 return {"timeline":edit.timing(plan["shots"],items,cfg["fps"]),
                         "voice_hashes":[],"mode":"instrumental"}
             self.clips = route.narrate(plan["shots"])
-            return {"timeline":edit.timing(plan["shots"],self.clips,cfg["fps"]),
+            return {"timeline":edit.timing(plan["shots"],self.clips,cfg["fps"]),"mode":"narrated",
                     "voice_hashes":[digest(folder/f"v{i}.wav") for i in range(len(self.clips))]}
 
         timeline = self.step("sound",speak)["timeline"]
@@ -163,6 +166,13 @@ class Pipeline:
                 result["errors"].extend(planetary.audit(fact,timeline))
                 result["pass"]=not result["errors"]
                 result["scope"]="technical_and_orbital_consistency"
+            if result["pass"] and cfg["verify_speech"]:
+                from . import speech
+                db.charge(jid,"paraformer",0)
+                result["speech"]=speech.inspect(folder/"master.mp4",timeline,cfg["fps"])
+                if not result["speech"]["pass"]:
+                    result["pass"]=False
+                    result["errors"].append("speech_mismatch")
             if result["pass"] and cfg["vision_models"]:
                 result["editor"] = route.critique(timeline,fact)
                 if not result["editor"]["pass"] or result["editor"]["issues"]:

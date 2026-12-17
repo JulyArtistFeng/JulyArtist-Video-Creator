@@ -1,0 +1,67 @@
+name: Mandarin speech round trip
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/voice.yml','july/speech.py','examples/voice.json']
+permissions:
+  contents: read
+jobs:
+  listen:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      JULY_KOKORO_DIR: kokoro-multi-lang-v1_1
+      JULY_PARAFORMER_DIR: sherpa-onnx-paraformer-zh-small-2024-03-09
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install speech runtime and retrieve public models
+        run: |
+          sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${sources[@]}" update -qq
+          sudo apt-get "${sources[@]}" install -y --no-install-recommends ffmpeg fonts-noto-cjk
+          python -m pip install . sherpa-onnx
+          base=https://github.com/k2-fsa/sherpa-onnx/releases/download
+          curl --fail --location --silent --show-error --retry 3 "$base/tts-models/$JULY_KOKORO_DIR.tar.bz2" -o voice.tar.bz2
+          curl --fail --location --silent --show-error --retry 3 "$base/asr-models/$JULY_PARAFORMER_DIR.tar.bz2" -o listen.tar.bz2
+          sha256sum *.tar.bz2
+          python - <<'PY'
+          import tarfile
+          for archive in ("voice.tar.bz2","listen.tar.bz2"):
+              with tarfile.open(archive) as t:
+                  t.extractall(filter="data")
+          PY
+      - name: Synthesize and transcribe six shots from the final mix
+        run: |
+          if ! python -m july --config examples/voice.json run; then
+            python - <<'PY'
+          from july import speech
+          from pathlib import Path
+          import json
+          job=next(Path("studio").glob("*/audit.json")).parent
+          events=json.loads((job/"audit.json").read_text())
+          print([(e["role"],e["status"],e["payload"].get("error")) for e in events])
+          if not (job/"sound.json").exists():
+              speech.synthesize([job/"test.wav"],["金星过年了。"])
+          PY
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: JulyArtist-Mandarin
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            studio/index.html
+            studio/*/master.mp4
+            studio/*/captions.srt
+            studio/*/contact.jpg
+            studio/*/cover.png
+            studio/*/douyin.txt
+            studio/*/*.json
