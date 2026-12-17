@@ -126,21 +126,34 @@ def script(selection,evidence,analysis,cfg,router):
         schema={"type":"object","properties":{"opening":{"type":"string"}},
                 "required":["opening"],"additionalProperties":False}
         def opener(obj):
-            question=obj["opening"].strip().rstrip("？?")+"？"
-            if not (name in question and re.fullmatch(r"[\u4e00-\u9fff，]{5,23}？",question)
-                    and any(key in question for key in ("年","自转","公转","天","日","钟","时间"))):
+            phrase=obj["opening"]
+            if not isinstance(phrase,str):
+                raise ValueError("问句类型无效")
+            phrase=phrase.strip(' \t“”"「」？?。').replace(",","，")
+            if name not in phrase:
+                phrase="在"+name+"，"+phrase
+            question=phrase+"？"
+            if not (re.fullmatch(r"[\u4e00-\u9fff，]{5,25}？",question)
+                    and any(key in question for key in ("年","自转","公转","天","日","钟","时间","转一圈"))):
                 raise ValueError("模型开场未通过检查")
             return validate({"lines":[question,*original["lines"][1:]]})
-        try:
-            lines=router.ask("根据资料为天文短片创作一句简体中文开场问句。必须含行星中文名，"
-                             "只问时间、自转、公转或年长。十五字以内，不含数字或答案。"
-                             "返回一个 JSON 对象，opening 是问句。",
-                             {"行星":name,"材料":original["lines"][1:],"策略":selection["strategy"]},
-                             validate=opener,schema=schema)
-            origin="local_model_and_computed"
-        except RuntimeError:
+        for attempt,task in enumerate(("请问一个关于自转与公转的反直觉问题","请用口语询问一年和一天哪个更长",
+                                       "请用观众的口吻询问一年的长度")):
+            try:
+                lines=router.ask("创作一句简体中文开场问句。只写汉字，不要数字或答案。"
+                                 "返回一个 JSON 对象，opening 是问句。",
+                                 {"任务":task,"行星":name,"示例格式":{"opening":"一颗行星的年有多长？"},
+                                  "限制":"以"+name+"开头，包含年或自转，十五字以内，不要照抄示例",
+                                  "策略":selection["strategy"],"选题":topic["hook"]},
+                                 validate=opener,schema=schema)
+                origin="local_model_and_computed"
+                break
+            except RuntimeError:
+                if attempt<2:
+                    router.studio.event(router.jid,"writer","revision",{"attempt":attempt+1})
+        else:
             if cfg["require_model"]:
-                raise
+                raise RuntimeError("模型未生成通过检查的开场")
             lines=validate(original)
     elif cfg["models"]:
         try:

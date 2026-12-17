@@ -43,7 +43,10 @@ jobs:
           docker exec workshop ollama list
       - name: Write and render without script fallback
         run: |
-          python -m july --config examples/observatory-live.json run
+          if ! python -m july --config examples/observatory-live.json run; then
+            python -c 'import json,pathlib; p=next(pathlib.Path("studio").glob("*/audit.json"));print([(e["role"],e["status"],e["payload"].get("error")) for e in json.loads(p.read_text())])'
+            exit 1
+          fi
           python - <<'PY'
           import json, pathlib
           job = next(pathlib.Path("studio").glob("*/writer.json")).parent
