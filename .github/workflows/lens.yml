@@ -15,8 +15,8 @@ jobs:
           persist-credentials: false
       - shell: cmd
         run: |
-          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-          cl /std:c11 /O2 /MT /LD july\lens.c /link /out:lens.dll
+          python -m pip install ziglang==0.13.0
+          python -m ziglang cc -shared -O3 -ffast-math july/lens.c -o lens.dll
           if errorlevel 1 exit /b 1
           certutil -hashfile lens.dll SHA256
       - uses: actions/upload-artifact@v6
