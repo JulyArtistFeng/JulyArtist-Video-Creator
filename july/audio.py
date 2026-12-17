@@ -52,6 +52,10 @@ def voice(folder, lines, engine, custom=None):
             custom("voice", {"line": line}, paths[i])
     else:
         raise ValueError("未知配音供应商")
+    return load_clips(paths)
+
+
+def load_clips(paths):
     clips = []
     for path in paths:
         a = samples(path, 20)
@@ -122,15 +126,16 @@ def mix(folder, shots, clips, fps, music_file=None, repair=False):
         raise ValueError("配乐长度或内容无效")
     music = music[:n] * (.22 / max(.22, np.abs(music).max()))
     out = np.zeros(n, dtype=np.float32)
+    level = .06 if repair else .30
     duck = np.ones(n, dtype=np.float32)
     for start, clip in (zip(cues,clips,strict=True) if clips is not None else ()):
         a = start + int(.14*RATE)
         b = a + len(clip)
         out[a:b] = clip
-        duck[start:a] = np.linspace(1., .30, a-start)
-        duck[a:b] = .30
+        duck[start:a] = np.linspace(1., level, a-start)
+        duck[a:b] = level
         stop = min(n, b + RATE//4)
-        duck[b:stop] = np.linspace(.30, 1., stop-b)
+        duck[b:stop] = np.linspace(level, 1., stop-b)
     out += music * duck * (.6 if repair else 1.)
     fade = RATE//3
     out[-fade:] *= np.linspace(1, 0, fade)

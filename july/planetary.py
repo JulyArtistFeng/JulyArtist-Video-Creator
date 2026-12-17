@@ -125,7 +125,7 @@ def develop(topic, evidence, early=False):
         question = "数自转和数正午，你会用哪一种来计时？"
         journey = [
             ("orbit","绕太阳一圈",f"一整个{n}年，约合地球上的{year_text}。"),
-            ("spin","对准远方的星",f"对着远处恒星看，自转一圈却要约{spin_text}。"),
+            ("spin","对准远方的星",f"金星相对恒星转一圈，大约需要{spin_text}。"),
             ("duel","谁先抵达终点",f"新年到了，自转还差约{round(sidereal-year)}天。"),
             ("dawn","换一只钟",f"从正午到下个正午，平均却只要约{sun_text}。"),
             ("answer","两种计时",f"因为{n}反向自转，两种转动一起改变太阳的方位。")]

@@ -46,7 +46,7 @@ def package(env,items):
     return sherpa,[str(root/x) for x in items]
 
 
-def synthesize(paths,lines):
+def synthesize(paths,lines,speed=1.05):
     api,(model,voices,tokens,data,en,zh)=package("JULY_KOKORO_DIR",
         ["model.onnx","voices.bin","tokens.txt","espeak-ng-data","lexicon-us-en.txt","lexicon-zh.txt"])
     voice=api.OfflineTtsKokoroModelConfig(model=model,voices=voices,tokens=tokens,data_dir=data,
@@ -59,7 +59,7 @@ def synthesize(paths,lines):
     if sid<0 or sid>=engine.num_speakers:
         raise ValueError("发音人编号超出范围")
     for path,line in zip(paths,lines,strict=True):
-        result=engine.generate(text=expand(line),sid=sid,speed=1.05)
+        result=engine.generate(text=expand(line),sid=sid,speed=speed)
         values=np.asarray(result.samples)
         if not len(values) or not np.isfinite(values).all():
             raise ValueError("生成旁白无效")

@@ -134,7 +134,7 @@ class Pipeline:
         board = self.step("storyboard",lambda:providers.storyboard(topic,draft))
         plan = self.step("director",lambda:providers.direct(topic,board))
 
-        def speak():
+        def speak(repair_indices=(),speed=1.05):
             if cfg["score_only"]:
                 self.clips = None
                 items=[]
@@ -143,7 +143,15 @@ class Pipeline:
                     items.append(range(round(sec*audio.RATE)))
                 return {"timeline":edit.timing(plan["shots"],items,cfg["fps"]),
                         "voice_hashes":[],"mode":"instrumental"}
-            self.clips = route.narrate(plan["shots"])
+            if repair_indices:
+                from . import speech
+                paths=[folder/f"v{i}.wav" for i in range(len(plan["shots"]))]
+                db.charge(jid,"kokoro-repair",0)
+                speech.synthesize([paths[i] for i in repair_indices],
+                    [plan["shots"][i]["line"] for i in repair_indices],speed=speed)
+                self.clips=audio.load_clips(paths)
+            else:
+                self.clips = route.narrate(plan["shots"])
             return {"timeline":edit.timing(plan["shots"],self.clips,cfg["fps"]),"mode":"narrated",
                     "voice_hashes":[digest(folder/f"v{i}.wav") for i in range(len(self.clips))]}
 
@@ -193,6 +201,15 @@ class Pipeline:
                 break
             if attempt<cfg["max_reworks"]:
                 db.event(jid,"orchestrator","rework",{"issues":report["errors"]})
+                if ("speech_mismatch" in report["errors"] and cfg["observatory"]
+                        and cfg["voices"]==["kokoro"]):
+                    failed=[r["shot"] for r in report["speech"]["shots"] if not r["pass"]]
+                    speed=(.94,.88)[attempt]
+                    db.event(jid,"sound","retake",{"shots":failed,"speed":speed})
+                    timeline=self.step("sound",lambda:speak(failed,speed))["timeline"]
+                    if sum(s["frames"] for s in timeline)>cfg["fps"]*120:
+                        raise ValueError("重新配音后超过两分钟上限")
+                    self.step("production",acquire)
                 if any(e.startswith(("frozen","editorial","flat")) for e in report["errors"]):
                     if any(s["scene"]=="clip" and not s.get("file") for s in timeline):
                         for s in timeline:

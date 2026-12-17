@@ -9,5 +9,6 @@
   "require_model": true,
   "voices": ["kokoro"],
   "verify_speech": true,
+  "max_reworks": 2,
   "budget_cents": 0
 }
