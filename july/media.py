@@ -56,9 +56,11 @@ def scan(path, seconds=180, hz=5):
     return frames
 
 
-def analyze(path, transcript="", comments=()):
+def analyze(path, transcript="", comments=(), seconds=180):
     """Measure the work itself. Popularity must be independently supplied by its owner."""
-    frames = scan(path)
+    if not 1 <= seconds <= 300:
+        raise ValueError("分析时长必须在 1 到 300 秒之间")
+    frames = scan(path, seconds=seconds)
     diffs = np.abs(np.diff(frames.astype(np.float32), axis=0)).mean(axis=(1, 2))
     cuts = cut_times(diffs)
     windows = [0.0, *cuts, len(frames)/5]
@@ -68,13 +70,28 @@ def analyze(path, transcript="", comments=()):
         timeline.append({"start":a,"end":b,"brightness":round(float(segment.mean()),2),
                          "contrast":round(float(segment.std()),2)})
     try:
-        wave = samples(path, rate=8000)
+        wave = samples(path, seconds=seconds, rate=8000)
     except subprocess.CalledProcessError:
         wave = np.array([])
     full = len(wave) // 1600
     rms = np.sqrt((wave[:full*1600].reshape(full, 1600)**2).mean(axis=1))
-    return {"file": Path(path).name, "sample_seconds": len(frames) / 5, "sample_cap_s": 180,
-            "opening_motion": round(float(diffs[:15].mean()), 3), "cut_candidates_s": cuts,
+    def stats(a,b):
+        i,j=round(a*5),round(b*5)
+        level=rms[i:j]
+        changes=diffs[i:j-1]
+        return {"motion":round(float(changes.mean()),3) if changes.size else None,
+                "audio_active":round(float((level>.01).mean()),3) if level.size else None,
+                "rms_dbfs":round(10*np.log10(max(float((level**2).mean()),1e-12)),2)
+                            if level.size else None}
+    for item in timeline:
+        item.update(stats(item["start"],item["end"]))
+    duration=len(frames)/5
+    phases={"opening":stats(0,min(duration,3)), "tail":stats(max(0,duration-3),duration)}
+    if duration>6:
+        phases["body"]=stats(3,duration-3)
+    return {"file": Path(path).name, "sample_seconds": duration, "sample_cap_s": seconds,
+            "phases":phases, "median_segment_s":round(float(np.median(np.diff(windows))),2),
+            "opening_motion": phases["opening"]["motion"], "cut_candidates_s": cuts,
             "segments": timeline, "cuts_in_opening": sum(s <= 3 for s in cuts),
             "estimated_shot_s": round(len(frames) / (5 * (len(cuts) + 1)), 2),
             "audio_active": round(float((rms > .01).mean()), 3) if full else None,

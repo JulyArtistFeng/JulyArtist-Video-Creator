@@ -1,0 +1,32 @@
+name: Public reference measurement
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reference.yml', 'tools/study_mars.py']
+permissions:
+  contents: read
+jobs:
+  study:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Analyze NASA Perseverance landing footage
+        run: |
+          sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${sources[@]}" update -qq
+          sudo apt-get "${sources[@]}" install -y --no-install-recommends ffmpeg
+          python -m pip install .
+          python -m tools.study_mars
+      - uses: actions/upload-artifact@v6
+        with:
+          name: JulyArtist-Mars-analysis
+          retention-days: 14
+          if-no-files-found: error
+          path: mars-study.json
