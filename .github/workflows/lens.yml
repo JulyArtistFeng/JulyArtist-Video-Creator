@@ -1,0 +1,27 @@
+name: Windows lens
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['july/lens.c','.github/workflows/lens.yml']
+permissions:
+  contents: read
+jobs:
+  lens:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cl /std:c11 /O2 /MT /LD july\lens.c /link /out:lens.dll
+          if errorlevel 1 exit /b 1
+          certutil -hashfile lens.dll SHA256
+      - uses: actions/upload-artifact@v6
+        with:
+          name: JulyArtist-lens
+          path: lens.dll
+          if-no-files-found: error
+          retention-days: 14
