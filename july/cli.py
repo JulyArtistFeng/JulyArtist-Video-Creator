@@ -17,6 +17,7 @@ def parser():
     subs = p.add_subparsers(dest="cmd",required=True)
     desk = subs.add_parser("studio",help="启动本地制片室")
     desk.add_argument("--port",type=int,default=8765)
+    desk.add_argument("--open",action="store_true",help="服务启动后用默认浏览器打开")
     desk.add_argument("--daily",metavar="HH:MM",help="服务运行时每日按本机时间制作一次")
     for cmd in ("doctor","verify","list","memory","dashboard","tick","research","queue","work"):
         subs.add_parser(cmd)
@@ -32,7 +33,9 @@ def parser():
             s.add_argument("item_id")
         if cmd=="retry":
             s.add_argument("--recover-interrupted",action="store_true")
-    subs.add_parser("metrics").add_argument("csv")
+    metrics=subs.add_parser("metrics")
+    metrics.add_argument("csv")
+    metrics.add_argument("--mapping",help="自有累计统计 CSV 的列名及单位配置")
     a = subs.add_parser("analyze")
     a.add_argument("file")
     a.add_argument("--transcript")
@@ -44,7 +47,7 @@ def execute(db,args):
     cmd = args.cmd
     if cmd=="studio":
         from .studio import serve
-        serve(db.root,cfg,args.port,args.daily)
+        serve(db.root,cfg,args.port,args.daily,args.open)
         return {"state":"closed"}
     if cmd=="doctor":
         return {"ffmpeg":media.binary(),"font":media.font_path(),"voices":cfg["voices"],
@@ -72,7 +75,9 @@ def execute(db,args):
     if cmd=="tick":
         return workflow.tick(db,cfg)
     if cmd=="metrics":
-        return operations.ingest(db,args.csv)
+        from .imports import ingest
+        mapping=research.read_json(args.mapping) if args.mapping else cfg["metrics_mapping"]
+        return ingest(db,args.csv,mapping)
     if cmd=="list":
         return [dict(r) for r in db.db.execute("SELECT id,topic,series,state,slot FROM jobs ORDER BY created DESC")]
     if cmd=="history":

@@ -17,7 +17,7 @@ DEFAULT = {
     "model_cover":False,"model_music":False,"width":720,"fps":24,
     "max_reworks":1,"metrics_inbox":"","discovery":False,"article_hosts":[],
     "series":"今日新知","style":"冷暖对照，真实运动，连续光照","character":"同一位原创卡通讲解员",
-    "observatory":False,"score_only":False,"asset_pool":"","max_age_hours":0
+    "observatory":False,"score_only":False,"asset_pool":"","max_age_hours":0,"metrics_mapping":{}
 }
 
 CONTRACTS = {
@@ -200,8 +200,9 @@ class Pipeline:
 
 def tick(db,cfg):
     if cfg["metrics_inbox"]:
+        from .imports import ingest
         for path in sorted(Path(cfg["metrics_inbox"]).glob("*.csv")):
-            operations.ingest(db,path)
+            ingest(db,path,cfg["metrics_mapping"])
     slot = date.today().isoformat()
     with db.atomic():
         row = db.db.execute("SELECT id,state FROM jobs WHERE slot=?",(slot,)).fetchone()

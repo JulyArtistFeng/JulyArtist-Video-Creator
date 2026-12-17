@@ -254,7 +254,7 @@ class Handler(BaseHTTPRequestHandler):
                 left-=len(chunk)
 
 
-def serve(root,cfg,port,daily):
+def serve(root,cfg,port,daily,open_browser=False):
     with Desk(root,cfg,port) as desk:
         stop=threading.Event()
         if daily:
@@ -273,6 +273,9 @@ def serve(root,cfg,port,daily):
                     stop.wait(20)
             threading.Thread(target=schedule,daemon=True).start()
         print("七月制片室  http://"+desk.host,flush=True)
+        if open_browser:
+            import webbrowser
+            threading.Thread(target=webbrowser.open,args=("http://"+desk.host,),daemon=True).start()
         try:
             desk.serve_forever()
         except KeyboardInterrupt:

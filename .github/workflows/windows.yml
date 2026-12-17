@@ -1,0 +1,26 @@
+name: Windows launcher
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/windows.yml', 'start-studio.cmd', 'pyproject.toml']
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install and load the studio on Windows
+        shell: cmd
+        run: |
+          python -m venv .venv
+          call start-studio.cmd --check
+          if errorlevel 1 exit /b 1
+          .venv\Scripts\python.exe -m unittest tests.test_desk tests.test_imports -v

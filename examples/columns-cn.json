@@ -1,0 +1,14 @@
+{
+  "scope": "cumulative",
+  "unit": "percent",
+  "encoding": "utf-8-sig",
+  "columns": {
+    "item_id": "作品ID",
+    "observed_at": "观测时间",
+    "plays": "播放量",
+    "likes": "点赞量",
+    "comments": "评论量",
+    "shares": "分享量",
+    "completion_rate": "完播率"
+  }
+}

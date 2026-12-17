@@ -149,7 +149,9 @@ def ingest_file(studio,f):
                 raise ValueError("指标或时间无效")
             record = (jid,observed,plays,likes,comments,shares,complete,row["source"])
             old = studio.db.execute("SELECT * FROM metrics WHERE job=? AND observed=?",(jid,observed)).fetchone()
-            if old and tuple(old)!=record:
+            same_exported_counts=(old and old["source"].startswith("owner_csv:")
+                                  and record[-1].startswith("owner_csv:") and tuple(old)[:-1]==record[:-1])
+            if old and tuple(old)!=record and not same_exported_counts:
                 raise ValueError("同一快照存在冲突")
             if not old:
                 studio.db.execute("INSERT INTO metrics VALUES(?,?,?,?,?,?,?,?)",record)
