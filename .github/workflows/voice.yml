@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/voice.yml','july/speech.py','examples/voice.json']
+    paths: ['.github/workflows/voice.yml','july/speech.py','examples/voice.json','examples/production.json']
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,7 @@ jobs:
     env:
       JULY_KOKORO_DIR: kokoro-multi-lang-v1_1
       JULY_PARAFORMER_DIR: sherpa-onnx-paraformer-zh-small-2024-03-09
+      JULY_TRUST_LOCAL: '1'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -26,20 +27,26 @@ jobs:
           sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
           sudo apt-get "${sources[@]}" update -qq
           sudo apt-get "${sources[@]}" install -y --no-install-recommends ffmpeg fonts-noto-cjk
-          python -m pip install . sherpa-onnx
+          python -m pip install . sherpa-onnx==2.0.4
           base=https://github.com/k2-fsa/sherpa-onnx/releases/download
           curl --fail --location --silent --show-error --retry 3 "$base/tts-models/$JULY_KOKORO_DIR.tar.bz2" -o voice.tar.bz2
           curl --fail --location --silent --show-error --retry 3 "$base/asr-models/$JULY_PARAFORMER_DIR.tar.bz2" -o listen.tar.bz2
-          sha256sum *.tar.bz2
+          echo "da92b3db5218c5be53aad53e57d1b6e63e7fc98a0e054fbdd6dbe18e9c6b1450  listen.tar.bz2" | sha256sum --check
+          echo "b78e1ac42b852e839cceaafbe88f66806bf5860992d1d7b9a3f2ad1198427aed  voice.tar.bz2" | sha256sum --check
           python - <<'PY'
           import tarfile
           for archive in ("voice.tar.bz2","listen.tar.bz2"):
               with tarfile.open(archive) as t:
                   t.extractall(filter="data")
           PY
-      - name: Synthesize and transcribe six shots from the final mix
+      - name: Start a CPU language model in local mode
         run: |
-          if ! python -m july --config examples/voice.json run; then
+          docker run -d --name writer --publish 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama
+          curl --silent --fail --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:11434/api/version
+          docker exec writer ollama pull qwen2.5:1.5b
+      - name: Collect signals, check sources, write, render and transcribe the final mix
+        run: |
+          if ! python -m july --config examples/production.json run; then
             python - <<'PY'
           from july import speech
           from pathlib import Path
@@ -52,6 +59,18 @@ jobs:
           PY
             exit 1
           fi
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          job=next(Path("studio").glob("*/qa.json")).parent
+          read=lambda n:json.loads((job/(n+".json")).read_text())
+          assert read("qa")["speech"]["pass"] and read("qa")["pass"]
+          assert read("writer")["origin"]=="local_model_and_computed"
+          assert read("fact")["fresh"] and read("cost")["external_api_cents"]==0
+          print("Signals received",len(read("trend")["signals"]))
+          print("Matching titles",len(read("strategy")["ranking"][0]["matches"]))
+          print("Model opening",read("writer")["lines"][0])
+          PY
       - uses: actions/upload-artifact@v6
         with:
           name: JulyArtist-Mandarin

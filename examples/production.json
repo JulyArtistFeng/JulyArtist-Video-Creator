@@ -1,0 +1,13 @@
+{
+  "series": "星际钟表店",
+  "observatory": true,
+  "feeds": ["https://www.nasa.gov/feed/"],
+  "max_age_hours": 168,
+  "focus": ["金星"],
+  "verify_online": true,
+  "models": ["qwen2.5:1.5b"],
+  "require_model": true,
+  "voices": ["kokoro"],
+  "verify_speech": true,
+  "budget_cents": 0
+}
