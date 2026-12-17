@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       JULY_E2E: "1"
@@ -21,8 +21,9 @@ jobs:
           python-version: "3.12"
       - name: Prepare local fonts, speech and encoder
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk espeak-ng
+          apt_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_sources[@]}" update -qq
+          sudo apt-get "${apt_sources[@]}" install -y --no-install-recommends ffmpeg fonts-noto-cjk espeak-ng
           python -m pip install .
       - name: Unit, integration and render tests
         run: python -m unittest discover -v
