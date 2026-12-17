@@ -202,7 +202,8 @@ def clock_duel(im,sh,u,t):
     for rad,c,part in [(r,WARM,u),(r-38,ICE,u*ratios)]:
         box=(x-rad,y-rad,x+rad,y+rad)
         d.ellipse(box,outline="#324259",width=4)
-        shown=min(part,1) if ratios>4 else part
+        # For rapid rotation show progress towards the year's total, not a strobing hand.
+        shown=u if ratios>4 else part
         a=(shown%1)*360
         if shown>=1 and abs(a)<.01:
             a=360
@@ -213,7 +214,8 @@ def clock_duel(im,sh,u,t):
     planet(im,sh,x,y,126,t*.04)
     lettering(im,(x,853),f"公转  {u:.2f} 圈",30,WARM)
     amount=f"{u*ratios:.2f}" if ratios<4 else str(round(u*ratios))
-    lettering(im,(x,900),f"自转  {amount} 圈",30,ICE)
+    caption=f"累计自转  {amount} / {round(ratios)} 圈" if ratios>4 else f"自转  {amount} 圈"
+    lettering(im,(x,900),caption,30,ICE)
 
 
 def picture(sh,u,t):

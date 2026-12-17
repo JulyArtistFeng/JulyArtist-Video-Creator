@@ -88,8 +88,8 @@ def writer(folder, size, fps):
             p.stdin.close()
 
 
-def read_clip(path, fps, frames):
-    proc = subprocess.Popen(command("-i", path, "-an", "-vf",
+def read_clip(path, fps, frames, offset=0):
+    proc = subprocess.Popen(command("-ss", float(offset), "-i", path, "-an", "-vf",
         f"fps={fps},scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280",
         "-frames:v", frames, "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1"),
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -137,7 +137,7 @@ def render(folder, topic, shots, cfg, assets, repair=False):
         for i, sh in enumerate(shots):
             frames = sh["frames"]
             external = assets.get(str(i))
-            src = read_clip(external, fps, frames) if external else None
+            src = read_clip(external, fps, frames, sh.get("offset",0)) if external else None
             try:
                 for j in range(frames):
                     u = j / (frames-1)

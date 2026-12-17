@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{{refresh}}
+<title>七月制片室 · JulyArtist</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--white:#f9f6ee;--paper:#1c2128;--muted:#acb7c5;--edge:#343b45;--sun:#f9ca79;--fresh:#92ded4}
+body{margin:0;color:var(--white);font:15px/1.7 system-ui,"Noto Sans CJK SC",sans-serif;background:#10141b}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 3.3vw;border-bottom:1px solid var(--edge);background:#151a21}
+header strong{letter-spacing:.08em;font-size:20px}
+header i{display:inline-block;width:25px;height:25px;margin-right:12px;border-radius:50%;vertical-align:-5px;background:radial-gradient(circle at 75% 21%,#151a21 43%,var(--sun) 44%)}
+a{color:var(--fresh);text-decoration:none}
+a:hover{color:white}
+h1{font-size:clamp(22px,2.05vw,33px);letter-spacing:-.03em;margin:10px 0;line-height:1.4}
+small,footer{color:var(--muted);font-size:12px}
+button,input{font:inherit}
+button{border:none;cursor:pointer;font-weight:650;background:var(--sun);color:#18181b;padding:9px 19px;border-radius:6px}
+button:hover{filter:brightness(1.1)}
+main{display:grid;grid-template-columns:230px minmax(0,1fr);gap:3.3vw;max-width:1660px;margin:auto;padding:32px 3.3vw}
+aside{min-width:0}
+aside h2{font-size:16px;letter-spacing:.16em;margin:0 0 15px;display:flex;justify-content:space-between}
+aside p{color:var(--muted);font-size:13px}
+.job{display:block;border-radius:8px;padding:14px;margin:8px 0;color:var(--white);border-left:3px solid transparent}
+.job strong{display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job:hover,.active{background:var(--paper)}
+.active{border-color:var(--sun)}
+.job.active strong,.notice{color:var(--sun)}
+.insights{margin:35px 0;border-top:1px solid var(--edge);padding-top:20px}
+.insights b{color:var(--fresh)}
+article{display:grid;grid-template-columns:minmax(260px,42%) minmax(0,1fr);gap:3.1vw}
+.preview{align-self:start;display:flex;align-items:center;justify-content:center;background:#090c12;border-radius:12px;overflow:hidden;border:1px solid var(--edge)}
+video,.waiting{display:block;max-width:100%;width:auto;aspect-ratio:9/16;max-height:79vh}
+.waiting{width:100%;display:grid;place-content:center;text-align:center}
+section>small{color:var(--sun);letter-spacing:.08em}
+.numbers{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+ol{padding:0;margin:23px 0;list-style:none;border-top:1px solid var(--edge)}
+li{display:flex;gap:16px;padding:10px 0;border-bottom:1px solid var(--edge)}
+li em{font:12px monospace;line-height:24px;color:var(--muted)}
+label{display:block;color:var(--muted);font-size:14px;margin:12px 0}
+input[type=checkbox]{width:16px;height:16px;vertical-align:-2px;accent-color:var(--sun)}
+input:not([type=hidden],[type=checkbox]){display:block;width:100%;border:1px solid #526375;background:#15191f;border-radius:5px;padding:6px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fields label{margin-top:0}
+.actions{position:relative}
+.actions form:has(.secondary){position:absolute;right:0;bottom:0}
+.secondary{background:transparent;border:1px solid #536270;color:#d2d7e0}
+footer{margin:23px 0;overflow-wrap:anywhere}
+.empty{margin:13vh auto;max-width:420px}
+.notice{padding:10px 3.3vw}
+@media(max-width:1050px){main{grid-template-columns:1fr}aside{display:flex;gap:15px;align-items:center;overflow-x:auto}aside h2{display:none}.job{min-width:190px}.insights{min-width:215px;margin:0;padding:0;border:none}}
+@media(max-width:720px){body{font-size:14px}article{grid-template-columns:1fr;gap:24px}main{padding:12px 5vw}header strong{font-size:17px}header small{display:none}button{font-size:14px;padding:8px 14px}.preview video{max-height:55vh}section{padding-bottom:24px}}
+</style>
+</head>
+<body>
+<header><strong><i></i>七月制片室</strong><small>JULYARTIST　 /　 本地制作　 ·　 人工发布</small>{{create}}</header>
+{{notice}}
+<main><aside><h2>制作记录 <small>{{count}}</small></h2>{{menu}}<div class="insights"><small>栏目复盘</small>{{insights}}</div></aside>
+{{review}}</main>
+</body></html>

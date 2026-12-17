@@ -9,6 +9,8 @@ import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from datetime import datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from .media import analyze
@@ -24,7 +26,7 @@ def web(url):
     addr = urllib.parse.urlsplit(url)
     if addr.scheme != "https" or not addr.hostname or addr.username or addr.password or addr.query:
         raise ValueError("仅接受可信、无凭证、无查询串的 HTTPS 来源")
-    req = urllib.request.Request(url, headers={"User-Agent":"JulyArtist-Video-Creator/0.1"})
+    req = urllib.request.Request(url, headers={"User-Agent":"JulyArtist-Video-Creator/0.2"})
     for retry in range(3):
         try:
             with urllib.request.build_opener(NoRedirect).open(req, timeout=12) as reply:
@@ -36,6 +38,19 @@ def web(url):
             if retry == 2:
                 raise
             time.sleep(2**retry)
+
+
+def timestamp(raw):
+    if not raw:
+        return None
+    for parse in (datetime.fromisoformat,parsedate_to_datetime):
+        try:
+            dt=parse(raw.strip())
+            if dt.tzinfo is not None:
+                return int(dt.timestamp())
+        except (ValueError,OverflowError,TypeError):
+            pass
+    return None
 
 
 def feed(xml, source):
@@ -51,7 +66,10 @@ def feed(xml, source):
                 url = urllib.parse.urljoin(source, link or "") if link else ""
                 if urllib.parse.urlsplit(url).query:
                     url = ""
-                items.append({"title":title[:160], "source":source, "type":"feed", "weight":1, "url":url})
+                published=next((e.text for e in node if e.tag.split("}")[-1]
+                                in ("pubDate","published","updated","date")),None)
+                items.append({"title":title[:160], "source":source, "type":"feed", "weight":1,
+                              "url":url,"published":timestamp(published)})
     return items[:50]
 
 
@@ -61,9 +79,23 @@ def read_json(path):
 
 def collect(cfg):
     signals, errors = [], []
+    now=int(time.time())
+    seen=set()
+    dropped=0
     for url in cfg["feeds"]:
         try:
-            signals.extend(feed(web(url),url))
+            for item in feed(web(url),url):
+                stamp=item["published"]
+                horizon=cfg["max_age_hours"]*3600
+                key=item["url"] or item["title"].strip().casefold()
+                if (key in seen or (stamp and stamp>now+300)
+                        or (horizon and (not stamp or now-stamp>horizon))):
+                    dropped+=1
+                    continue
+                seen.add(key)
+                if stamp:
+                    item["weight"]=round(1+2**(-max(0,now-stamp)/86400),4)
+                signals.append(item)
         except (OSError, ValueError, ET.ParseError) as exc:
             errors.append(type(exc).__name__)
     if cfg["signals"]:
@@ -77,7 +109,7 @@ def collect(cfg):
                             "type":item["type"],"weight":weight})
     if cfg["require_signals"] and not signals:
         raise ValueError("没有取得指定研究信号")
-    return {"signals":signals, "feed_errors":errors, "time":int(time.time()),
+    return {"signals":signals, "feed_errors":errors, "time":now,"filtered":dropped,
             "mode":"live_or_imported" if signals else "evergreen"}
 
 

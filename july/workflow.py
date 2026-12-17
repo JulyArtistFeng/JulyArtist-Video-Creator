@@ -6,7 +6,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from . import audio,edit,operations,providers,qa,research,planetary
+from . import audio,edit,operations,providers,qa,research,planetary,assets
 from .storage import digest,encode,save
 
 DEFAULT = {
@@ -17,7 +17,7 @@ DEFAULT = {
     "model_cover":False,"model_music":False,"width":720,"fps":24,
     "max_reworks":1,"metrics_inbox":"","discovery":False,"article_hosts":[],
     "series":"今日新知","style":"冷暖对照，真实运动，连续光照","character":"同一位原创卡通讲解员",
-    "observatory":False,"score_only":False
+    "observatory":False,"score_only":False,"asset_pool":"","max_age_hours":0
 }
 
 CONTRACTS = {
@@ -55,6 +55,8 @@ def config(overrides):
         cfg["require_model"] = True
     if cfg["budget_cents"]<0 or not 0<=cfg["max_reworks"]<=2:
         raise ValueError("预算或重试次数无效")
+    if not 0<=cfg["max_age_hours"]<=8760:
+        raise ValueError("订阅时效须在一年内")
     if cfg["width"] not in (720,1080) or cfg["fps"] not in (24,25,30):
         raise ValueError("仅接受 720 或 1080 竖屏及 24、25、30 fps")
     return cfg
@@ -145,10 +147,13 @@ class Pipeline:
         timeline = self.step("sound",speak)["timeline"]
         if sum(s["frames"] for s in timeline)>cfg["fps"]*120:
             raise ValueError("超过两分钟上限")
-
-        def assets():
+        def acquire():
+            if cfg["asset_pool"] and not hasattr(self,"assets"):
+                timeline[:]=assets.match(timeline,cfg["asset_pool"],cfg["fps"])
             self.assets = route.footage(timeline,topic)
-            return {"assets":{k:{"filename":v.name,"sha256":digest(v)} for k,v in self.assets.items()},
+            return {"assigned":[{"shot":i,"tags":s["matched_tags"],"offset":s["offset"]} for i,s in
+                                enumerate(timeline) if s.get("matched_tags")],
+                    "assets":{k:{"filename":v.name,"sha256":digest(v)} for k,v in self.assets.items()},
                     "renderer":"observatory" if cfg["observatory"] else
                                "licensed_or_model" if "0" in self.assets else "orbital"}
 
@@ -165,7 +170,7 @@ class Pipeline:
                     result["errors"].append("editorial")
             return result
 
-        self.step("production",assets)
+        self.step("production",acquire)
         for attempt in range(1+cfg["max_reworks"]):
             def cut():
                 audio.mix(folder,timeline,self.clips,cfg["fps"],self.assets.get("music"),bool(attempt))
@@ -182,7 +187,7 @@ class Pipeline:
                     if any(s["scene"]=="clip" and not s.get("file") for s in timeline):
                         for s in timeline:
                             s["prompt"] += "保持主体身份，强化真实动作和连续运镜，避免静帧。"
-                        self.step("production",assets)
+                        self.step("production",acquire)
         if report["pass"]:
             package = self.step("publishing",lambda:operations.package(folder,topic,fact,report,timeline))
             with db.atomic():

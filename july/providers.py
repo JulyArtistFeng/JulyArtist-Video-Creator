@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import urllib.request
 from pathlib import Path
 
@@ -77,6 +78,8 @@ class Router:
             if sh.get("file"):
                 if sh.get("licensed") is not True or not sh.get("credit"):
                     raise PermissionError("缺少素材使用许可或署名")
+                if sh.get("expires_at") is not None and time.time()>=int(sh["expires_at"]):
+                    raise PermissionError("素材许可已过期")
                 src = Path(sh["file"]).resolve()
                 if digest(src)!=sh.get("sha256"):
                     raise ValueError("素材哈希不匹配")

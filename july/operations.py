@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import time
+import io
 from pathlib import Path
 
 from .storage import digest,save
@@ -21,7 +22,9 @@ def package(folder,topic,evidence,qa,shots):
     if len(copy)>1000:
         raise ValueError("发布文案过长")
     (folder/"douyin.txt").write_text(copy,"utf-8")
-    save(folder/"sources.json",{"evidence":evidence,"credits":credits})
+    expiry=[int(s["expires_at"]) for s in shots if s.get("expires_at") is not None]
+    save(folder/"sources.json",{"evidence":evidence,"credits":credits,
+                                "expires_at":min(expiry) if expiry else None})
     seal = {f:digest(folder/f) for f in BUNDLE}
     save(folder/"manifest.json",seal)
     return {"seal":seal,"delivery":"review_only","title":topic["title"]}
@@ -42,6 +45,9 @@ def approve(studio,jid,confirmed):
         raise ValueError("需要完成事实、成片、权利和声明审核")
     with studio.atomic():
         folder = verify(studio,jid,"review")
+        expires=json.loads((folder/"sources.json").read_text("utf-8")).get("expires_at")
+        if expires is not None and time.time()>=expires:
+            raise PermissionError("素材授权已过期，请更新许可后重新生产")
         dest = folder/"delivery"
         staging = folder/"pending"
         staging.mkdir(exist_ok=False)
@@ -105,8 +111,26 @@ def learn(studio):
 
 
 def ingest(studio,path):
+    with Path(path).open(encoding="utf-8-sig",newline="") as f:
+        return ingest_file(studio,f)
+
+
+def manual(studio,jid,data):
+    job=studio.job(jid)
+    if job["state"]!="reported":
+        raise ValueError("请先登记作品")
+    text=io.StringIO()
+    writer=csv.writer(text)
+    writer.writerow(["item_id","observed_at","plays","likes","comments","shares","completion_rate","source"])
+    writer.writerow([job["receipt"],int(time.time()),*(int(data[k]) for k in
+                     ("plays","likes","comments","shares")),float(data["percent"])/100,"manual"])
+    text.seek(0)
+    return ingest_file(studio,text)
+
+
+def ingest_file(studio,f):
     updates = set()
-    with Path(path).open(encoding="utf-8-sig",newline="") as f,studio.atomic():
+    with studio.atomic():
         rows = csv.DictReader(f)
         required = {"item_id","observed_at","plays","likes","comments","shares","completion_rate","source"}
         if not required.issubset(rows.fieldnames or []):

@@ -150,9 +150,17 @@ def develop(topic, evidence, early=False):
             ("duel","两只钟一起走",f"转完这一年，它自己已转了约{round(m['turns_per_orbit'])}圈。"),
             ("answer","一圈才算一年",f"用{n}的日历，过一年要等约{year/DAY_PER_YEAR:.1f}个地球年。")]
     if early:
-        lead = journey[2][2] if sidereal > year else journey[-1][2]
-        journey = journey[:2]+[("dawn","抬头看太阳",f"这里一个平均太阳日，约合{sun_text}。"),
-                               ("answer","回到起点","重要的是，先问清楚用什么作参照。")]
+        if sidereal > year:
+            lead=f"{n}过新年时，自转一圈还差约{round(sidereal-year)}天。"
+            journey=journey[:2]+journey[3:]
+        elif m["solar_day"] > year:
+            lead=f"一个{n}太阳日，约等于两个{n}年。"
+            journey=journey[:2]+[journey[3],("answer","再看太阳","它自转的同时还在公转，太阳的方向也在变。")]
+        else:
+            lead=(f"{n}绕太阳一圈，自己已转约{round(m['turns_per_orbit'])}圈。"
+                  if fast else f"等一个{n}年，要约{year/DAY_PER_YEAR:.1f}个地球年。")
+            journey=journey[:2]+[("dawn","抬头看太阳",f"这里一个平均太阳日，约合{sun_text}。"),
+                                 ("answer","回到起点",journey[-1 if fast else 2][2])]
     camera = {"arrival":"观察舱近景，前景漂移，狐狸抬头望向行星",
               "spin":"近景跟拍，星空固定，标记随行星转动",
               "orbit":"拉到轨道俯视全景，以恒星为中心追踪公转",

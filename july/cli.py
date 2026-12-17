@@ -15,6 +15,9 @@ def parser():
     p.add_argument("--root",default=os.getenv("JULY_HOME","studio"))
     p.add_argument("--config",help="本地 JSON 配置")
     subs = p.add_subparsers(dest="cmd",required=True)
+    desk = subs.add_parser("studio",help="启动本地制片室")
+    desk.add_argument("--port",type=int,default=8765)
+    desk.add_argument("--daily",metavar="HH:MM",help="服务运行时每日按本机时间制作一次")
     for cmd in ("doctor","verify","list","memory","dashboard","tick","research","queue","work"):
         subs.add_parser(cmd)
     create = subs.add_parser("run")
@@ -39,6 +42,10 @@ def parser():
 def execute(db,args):
     cfg = workflow.config(research.read_json(args.config) if args.config else {})
     cmd = args.cmd
+    if cmd=="studio":
+        from .studio import serve
+        serve(db.root,cfg,args.port,args.daily)
+        return {"state":"closed"}
     if cmd=="doctor":
         return {"ffmpeg":media.binary(),"font":media.font_path(),"voices":cfg["voices"],
                 "espeak":shutil.which("espeak-ng"),"windows_sapi_candidate":sys.platform=="win32",
