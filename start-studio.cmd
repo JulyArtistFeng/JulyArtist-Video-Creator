@@ -19,7 +19,9 @@ if "%~1"=="--check" (
 )
 set "CONFIG=examples\observatory.json"
 if exist "local\channel.json" set "CONFIG=local\channel.json"
-"%PYEXE%" -m july --config "%CONFIG%" studio --open || goto failed
+set "VOICEOPT="
+if exist "local\voice-profile.json" set "VOICEOPT=--voice-profile local\voice-profile.json"
+"%PYEXE%" -m july --config "%CONFIG%" %VOICEOPT% studio --open || goto failed
 exit /b 0
 :failed
 echo Startup failed. Check Python 3.11+, pip and docs\DEPLOY.md.

@@ -30,7 +30,7 @@ foreach ($line in $lines) {
 """
 
 
-def voice(folder, lines, engine, custom=None):
+def voice(folder, lines, engine, custom=None, profile=None):
     paths = [folder / f"v{i}.wav" for i in range(len(lines))]
     if engine == "recorded":
         from .audition import recorded
@@ -38,7 +38,7 @@ def voice(folder, lines, engine, custom=None):
         (folder/"narrator.txt").write_text(credit,"utf-8")
     elif engine == "kokoro":
         from .speech import synthesize
-        synthesize(paths,lines)
+        synthesize(paths,lines,**(profile or {}))
     elif engine == "sapi":
         (folder / "lines.json").write_text(json.dumps(lines, ensure_ascii=False), "utf-8")
         subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", SAPI],

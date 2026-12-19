@@ -1,0 +1,59 @@
+name: Mandarin casting
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/casting.yml','july/casting.py','july/casting.html']
+permissions:
+  contents: read
+jobs:
+  listen:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      JULY_KOKORO_DIR: kokoro-multi-lang-v1_1
+      JULY_PARAFORMER_DIR: sherpa-onnx-paraformer-zh-small-2024-03-09
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install speech runtime and retrieve public models
+        run: |
+          sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${sources[@]}" update -qq
+          sudo apt-get "${sources[@]}" install -y --no-install-recommends ffmpeg fonts-noto-cjk
+          python -m pip install . sherpa-onnx==2.0.4
+          base=https://github.com/k2-fsa/sherpa-onnx/releases/download
+          curl --fail --location --silent --show-error --retry 3 "$base/tts-models/$JULY_KOKORO_DIR.tar.bz2" -o voice.tar.bz2
+          curl --fail --location --silent --show-error --retry 3 "$base/asr-models/$JULY_PARAFORMER_DIR.tar.bz2" -o listen.tar.bz2
+          echo "da92b3db5218c5be53aad53e57d1b6e63e7fc98a0e054fbdd6dbe18e9c6b1450  listen.tar.bz2" | sha256sum --check
+          echo "b78e1ac42b852e839cceaafbe88f66806bf5860992d1d7b9a3f2ad1198427aed  voice.tar.bz2" | sha256sum --check
+          python - <<'PY'
+          import tarfile
+          for archive in ("voice.tar.bz2","listen.tar.bz2"):
+              with tarfile.open(archive) as t:
+                  t.extractall(filter="data")
+          PY
+      - name: Synthesize and check the same lines across six voices
+        run: |
+          python -m july.casting casting
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          results=json.loads(Path('casting/results.json').read_text())
+          assert len(results)==6 and all(len(r['audit']['shots'])==3 for r in results)
+          print([(t['profile']['sid'], t['eligible']) for t in results])
+          PY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: JulyArtist-Casting
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            casting/listen.html
+            casting/results.json

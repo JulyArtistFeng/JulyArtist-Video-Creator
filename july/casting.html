@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; media-src data:; script-src 'unsafe-inline'">
+<title>借光 · 中文配音盲听</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:5vh 5vw 10vh;max-width:1100px;background:#101319;color:#f2f0e8;font:15px/1.65 system-ui,sans-serif}
+small{color:#eabe84;letter-spacing:.12em}h1{font-size:clamp(27px,4vw,40px);margin:14px 0 0}h2{margin:0;font-size:20px}
+p,footer{color:#b7c0ca}main{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin:24px 0}
+article{background:#1a202a;padding:20px;border-radius:13px;border:1px solid #37404a;min-width:0}
+article.selected{border-color:#eabe84;background:#24242a}button,a{cursor:pointer;font:inherit;border:1px solid #48515c;border-radius:9px;padding:7px 14px;background:#252e39;color:#fff;text-decoration:none;display:inline-block;margin-right:8px}
+audio{width:100%;height:42px;margin:14px 0;color-scheme:dark}.accent,a{background:#efc17e;color:#22190c;border-color:transparent}button:disabled{opacity:.5;cursor:default}
+details{margin:16px 0}footer{font-size:13px}#status{color:#94ddcb}strong{color:#ffe4b9}
+</style>
+<small>JULYARTIST　/　声音工作室</small><h1>谁来讲《借光》？</h1>
+<p>同一段台词，固定语速与停顿。先听声音，留意气口和尾音。选出你愿意听完整集的版本，也可以全部放弃。</p>
+<details><summary>查看台词</summary>最后一格电，你会留给谁？<br>它低下头，看见一朵快要枯萎的花。<br>灯灭了。可雨里，又亮起了一点光。</details>
+<main></main><button id="reveal" class="accent">揭晓音色与核听结果</button><button id="none">全部放弃</button>
+<p id="status" role="status"></p><footer>本地合成 · Kokoro 1.1 / Paraformer。核听仅筛查读音与削波，可能误判同音字。仅供内部试听，商用前请核实授权。下载设置后将文件放入项目 local 目录，下次打开工作台时加载，需已配置本机语音与识别模型。页面无联网请求。</footer>
+<script>
+const takes=__TAKES__, cards=[],sounds=[],statusBox=document.querySelector('#status');
+let choice=-1,shown=false;
+function node(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function select(i){
+ choice=i;
+ cards.forEach((c,j)=>{c.classList.toggle('selected',i===j);c.querySelector('button').textContent=i===j?'已选中':'选这个声音'});
+ statusBox.textContent=i<0?'保留无旁白版本。':('当前选择 '+String.fromCharCode(65+i)+'。'+(shown?'':'揭晓后可下载通过核听的设置。'))
+}
+takes.forEach((t,i)=>{
+ const card=node(document.querySelector('main'),'article','');cards.push(card);
+ node(card,'h2','声音 '+String.fromCharCode(65+i));
+ const sound=node(card,'audio','');sounds.push(sound);sound.controls=true;sound.preload='metadata';
+ sound.src='data:audio/wav;base64,'+t.audio;
+ sound.onplay=()=>sounds.forEach(s=>{if(s!==sound)s.pause()});
+ node(card,'button','选这个声音').onclick=()=>select(i);
+});
+document.querySelector('#none').onclick=()=>{sounds.forEach(s=>s.pause());select(-1)};
+document.querySelector('#reveal').onclick=function(){
+ shown=true;this.disabled=true;
+ takes.forEach((t,i)=>{
+ const card=cards[i],ok=t.eligible;
+ node(card,'p','编号 '+t.profile.sid+'　·　'+t.levels.seconds.toFixed(1)+' 秒　·　'+(ok?'技术核听通过':'需重录或复核'));
+ const detail=node(card,'details','');node(detail,'summary','识别出的台词');
+ for(const row of t.audit.shots)node(detail,'p',row.heard+'　'+(row.pass?'✓':'待核'));
+ if(ok){let a=node(card,'a','下载音色设置');a.href=URL.createObjectURL(new Blob([JSON.stringify(t.profile)],{type:'application/json'}));a.download='voice-profile.json'}
+ });
+ statusBox.textContent=choice<0?'按听感选定后下载设置。':(takes[choice].eligible?'选定的声音通过技术核听。':'选定的声音需复核，已暂停导出该音色。')
+};
+</script></html>

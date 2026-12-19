@@ -14,6 +14,7 @@ def parser():
     p = argparse.ArgumentParser(prog="july",description="七月 · 本地短视频制片室")
     p.add_argument("--root",default=os.getenv("JULY_HOME","studio"))
     p.add_argument("--config",help="本地 JSON 配置")
+    p.add_argument("--voice-profile",help="盲听选择的 Kokoro 音色设置")
     subs = p.add_subparsers(dest="cmd",required=True)
     desk = subs.add_parser("studio",help="启动本地制片室")
     desk.add_argument("--port",type=int,default=8765)
@@ -51,7 +52,13 @@ def parser():
 
 
 def execute(db,args):
-    cfg = workflow.config(research.read_json(args.config) if args.config else {})
+    settings = research.read_json(args.config) if args.config else {}
+    if getattr(args,"voice_profile",None):
+        from .casting import prepare
+        if "recorded" in settings.get("voices",[]):
+            raise ValueError("已有授权录音配置，请移走音色设置后再启动")
+        settings.update(prepare(research.read_json(args.voice_profile)))
+    cfg = workflow.config(settings)
     cmd = args.cmd
     if cmd=="studio":
         from .studio import serve

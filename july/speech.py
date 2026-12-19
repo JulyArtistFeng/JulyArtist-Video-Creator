@@ -46,7 +46,7 @@ def package(env,items):
     return sherpa,[str(root/x) for x in items]
 
 
-def synthesize(paths,lines,speed=1.05):
+def synthesize(paths,lines,speed=1.05,sid=None):
     api,(model,voices,tokens,data,en,zh)=package("JULY_KOKORO_DIR",
         ["model.onnx","voices.bin","tokens.txt","espeak-ng-data","lexicon-us-en.txt","lexicon-zh.txt"])
     voice=api.OfflineTtsKokoroModelConfig(model=model,voices=voices,tokens=tokens,data_dir=data,
@@ -55,7 +55,8 @@ def synthesize(paths,lines,speed=1.05):
     if not cfg.validate():
         raise ValueError("无效语音模型配置")
     engine=api.OfflineTts(cfg)
-    sid=int(os.getenv("JULY_KOKORO_SID","41"))
+    if sid is None:
+        sid=int(os.getenv("JULY_KOKORO_SID","41"))
     if sid<0 or sid>=engine.num_speakers:
         raise ValueError("发音人编号超出范围")
     for path,line in zip(paths,lines,strict=True):

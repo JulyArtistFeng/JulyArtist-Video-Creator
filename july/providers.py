@@ -67,7 +67,7 @@ class Router:
 
     def narrate(self,shots):
         lines = [s["line"] for s in shots]
-        return self.route("voice",[(v,lambda v=v:audio.voice(self.folder,lines,v,self.custom))
+        return self.route("voice",[(v,lambda v=v:audio.voice(self.folder,lines,v,self.custom,self.cfg.get("voice_profile")))
                                    for v in self.cfg["voices"]])
 
     def footage(self,shots,topic):

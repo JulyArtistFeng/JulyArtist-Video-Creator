@@ -18,7 +18,7 @@ DEFAULT = {
     "max_reworks":1,"metrics_inbox":"","discovery":False,"article_hosts":[],
     "series":"今日新知","style":"冷暖对照，真实运动，连续光照","character":"同一位原创卡通讲解员",
     "observatory":False,"score_only":False,"asset_pool":"","max_age_hours":0,"metrics_mapping":{},
-    "verify_speech":False,"voice_mastering":False,"pitch_room":False,"observations":""
+    "verify_speech":False,"voice_mastering":False,"pitch_room":False,"observations":"","voice_profile":{}
 }
 
 CONTRACTS = {
@@ -48,6 +48,11 @@ def config(overrides):
         raise ValueError("列表项必须是字符串")
     if cfg["require_model"] and not cfg["models"]:
         raise ValueError("需要指定本地模型")
+    if cfg["voice_profile"]:
+        from .casting import profile
+        profile(cfg["voice_profile"])
+        if cfg["voices"]!=["kokoro"] or cfg["score_only"] or not cfg["verify_speech"]:
+            raise ValueError("选定音色必须单独使用 Kokoro 并开启回听")
     if "recorded" in cfg["voices"] and cfg["voices"]!=["recorded"]:
         raise ValueError("授权录音需要单独指定，不允许自动换配音")
     if cfg["pitch_room"] and (not cfg["models"] or not (cfg["discovery"] or cfg["catalog"])):
@@ -154,7 +159,7 @@ class Pipeline:
                 paths=[folder/f"v{i}.wav" for i in range(len(plan["shots"]))]
                 db.charge(jid,"kokoro-repair",0)
                 speech.synthesize([paths[i] for i in repair_indices],
-                    [plan["shots"][i]["line"] for i in repair_indices],speed=speed)
+                    [plan["shots"][i]["line"] for i in repair_indices],speed=speed,sid=cfg["voice_profile"].get("sid"))
                 self.clips=audio.load_clips(paths)
             else:
                 self.clips = route.narrate(plan["shots"])
