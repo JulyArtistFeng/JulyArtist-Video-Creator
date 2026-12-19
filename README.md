@@ -18,6 +18,8 @@
 
 [部署与日常操作](docs/DEPLOY.md) · [制作方式与素材](docs/MODELS.md) · [15 项协作合同](docs/AGENTS.md) · [测试与实测证据](docs/VALIDATION.md) · [平台与许可](docs/RIGHTS.md)
 
+**已有成片时**　运行 `python -m july openings master.mp4 screening.html` 生成[三秒盲测](docs/CREATIVE.md#三秒开场盲测)。系统从同一作品挑出一个倒叙镜头，两版保留相同声音和后续画面。播放顺序随机，观众看完再揭晓版本。
+
 ## 第一次使用
 
 **Windows**　安装 Python 3.11 或更高版本，建议 3.12。下载 [main 源码 ZIP](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/archive/refs/heads/main.zip)，解压后双击 `start-studio.cmd`。首次运行需要联网安装 Python 包。程序在本地虚拟环境里安装依赖并打开浏览器。请保留命令窗口，关闭时按 Ctrl+C。默认是配乐字幕版，制作不需要 API Key、GPU 或语音模型。

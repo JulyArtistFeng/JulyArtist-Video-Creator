@@ -39,6 +39,11 @@ def parser():
     listen=subs.add_parser("audition")
     listen.add_argument("folder",type=Path)
     listen.add_argument("--line",default="你听，雨停了。它却把最后一格电，给了这朵花。")
+    opening = subs.add_parser("openings", help="生成三秒开场离线盲测页")
+    opening.add_argument("file", type=Path)
+    opening.add_argument("output", type=Path)
+    opening.add_argument("--alternative", type=float, help="替代镜头起点，单位秒")
+    opening.add_argument("--cut", type=float, help="替换长度，单位秒")
     a = subs.add_parser("analyze")
     a.add_argument("file")
     a.add_argument("--transcript")
@@ -64,6 +69,9 @@ def execute(db,args):
         return verify_sources(cfg)
     if cmd=="research":
         return research.collect(cfg)
+    if cmd=="openings":
+        from .openings import screening
+        return screening(args.file, args.output, args.alternative, args.cut)
     if cmd=="analyze":
         txt = Path(args.transcript).read_text("utf-8-sig") if args.transcript else ""
         from .editorial import study

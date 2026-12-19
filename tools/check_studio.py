@@ -6,7 +6,7 @@ from threading import Thread
 
 from playwright.sync_api import sync_playwright, expect
 
-from july import workflow
+from july import workflow, openings
 from july.storage import Studio
 from july.studio import Desk
 
@@ -43,6 +43,19 @@ def check(page, url, root):
     assert read(first,"fact")["world"]["key"]!=read(second,"fact")["world"]["key"]
     assert read(second,"qa")["pass"]
     assert not (Path(root)/second/"delivery").exists()
+    comparison = Path(root)/"comparison.html"
+    openings.screening(Path(root)/first/"master.mp4", comparison, alternative=6, cut=1.5)
+    page.goto(comparison.resolve().as_uri())
+    assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+    for vote in ("继续看", "划走"):
+        page.locator("video").evaluate("(el) => {el.muted = true; return el.play()}")
+        page.get_by_role("button",name=vote).click(timeout=10000)
+    expect(page.locator("h1")).to_have_text("你对开场的选择")
+    for vote in ("继续看", "划走"):
+        expect(page.locator("#copy")).to_contain_text(vote)
+    page.screenshot(path="studio-screening.png",full_page=True)
+    page.get_by_text("重新盲看").click()
+    expect(page.locator("h1")).to_have_text("第 1 段 / 共 2 段")
     print("Test fixtures only: two rendered films; editorial change question_first -> answer_first")
 
 
