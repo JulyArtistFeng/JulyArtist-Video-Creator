@@ -22,7 +22,7 @@ def rot(y=0,z=0,x=0):
 
 CUTS=[0,1.75,4.25,6.9,9.1,11.25,14,16.5]
 BEATS=[
- ("电量告急","微距后移，红灯映上面罩","两声低电量警报"),
+ ("电量告急","微距后移，红灯映上面罩","三声低电量警报"),
  ("看见枯花","低机位横移，视线引向右下","雨滴与舵机"),
  ("交出光核","跟拍手心向右伸出，光核脱手","电容放电与升调"),
  ("花开","从花蕊近景拉开，花瓣依次伸展","玻璃琴泛音"),
@@ -37,7 +37,7 @@ TEAL=v(.07,.38,.34)
 ICE=v(.13,.85,1)
 I=np.eye(3)
 
-def stage(t):
+def stage(t, insert=False):
     objects=[]
     def ell(p,r,color,gloss=.42,emit=0,R=I,tag=2):
         objects.append((np.asarray(p),np.broadcast_to(r,3),R,color,gloss,emit,tag))
@@ -116,6 +116,10 @@ def stage(t):
     root=v(.753,.034,.00)
     flower=v(.734+.033*sin(4*t),.773+.375*bloom,.066)
     axis=rot(.08,-.62+.86*bloom+.08*sin(t*3),.93+.53*bloom)
+    if insert:
+        droop=ease(t,64/24,3.65)-ease(t,4.30,6.75)
+        flower+=v(.051,-.132,0)*droop
+        axis=rot(0,-.68*droop,.43*droop)@axis
     prev=root
     for i in range(1,7):
         g=i/6
@@ -154,6 +158,11 @@ def stage(t):
         (v(.84-.55*u,1.27+.19*u,1.90+.52*u),head+v(0,-.028,.10),1.29),
         (v(1.62-1.43*u,1.73-.73*u,3.71-.35*u),v(.055,.955,.14),1.19),
         (v(-.79+.96*u,1.11+.39*u,3.62-.95*u),head+v(.065,-.22+.22*u,.083),1.36)]
+    if insert and 64/24 <= t < 4.25:
+        # Eyeline match. Move along the flower's side of the stage without crossing the axis.
+        q=ease(t,64/24,4.25)
+        cams[n]=(v(1.12-.39*q,1.21-.36*q,1.52-.36*q),
+                 flower+v(-.11+.08*q,.04-.05*q,.04),1.42)
     return objects,cams[n],lamp,power,n
 
 class Lens:
@@ -180,8 +189,8 @@ class Lens:
                         c=(.58,.24,.056) if self.rng.random()<.25 else (.01,.11,.19)
                         cv2.rectangle(self.city,(a,z),(a+1,z+3),c,-1)
         self.city=cv2.GaussianBlur(self.city,(0,0),2.7)
-    def frame(self,t):
-        objects,(o,target,focal),l,power,n=stage(t)
+    def frame(self,t,insert=False):
+        objects,(o,target,focal),l,power,n=stage(t,insert)
         w,h=self.w,self.h
         f=unit(target-o)
         r=unit(np.cross(f,v(0,1,0)))

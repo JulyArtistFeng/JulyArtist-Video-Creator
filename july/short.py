@@ -8,7 +8,7 @@ import wave
 
 import numpy as np
 from PIL import Image
-from .media import binary, analyze, samples,scan
+from .media import binary, analyze, samples, scan, ff
 from .storage import digest,save
 
 def soundtrack(folder,duration):
@@ -85,7 +85,25 @@ def continuity(path,rate):
     return audit,issues
 
 
-def review(path,marks,rate):
+def petal_offset(image):
+    """Signed distance in a 180 x 320 crop reference. Positive means petals below the core."""
+    r,g,b=image[97:213,60:146].astype("f").transpose(2,0,1)
+    gold=(r>185)&(g>105)&(b<g*.82)&(r>g*1.1)
+    petals=(r>67)&(r<215)&(g<98)&(r>1.6*g)&(r>1.4*b)
+    if min(gold.sum(),petals.sum())<70:
+        return None
+    return float(np.median(np.where(petals)[0])-np.median(np.where(gold)[0]))
+
+
+def flower_check(path):
+    raw=ff("-i",path,"-an","-vf","select='eq(n,66)+eq(n,95)',scale=180:320",
+           "-fps_mode","passthrough","-pix_fmt","rgb24","-f","rawvideo","pipe:1")
+    offsets=[petal_offset(frame) for frame in np.frombuffer(raw,np.uint8).reshape(-1,320,180,3)]
+    return {"petal_offsets":offsets,"drooped":len(offsets)==2 and None not in offsets
+            and offsets[0]<0 and offsets[1]>8}
+
+
+def review(path,marks,rate,insert=False):
     frames=scan(path,hz=8).astype('f')
     wave=samples(path)
     checks=[]
@@ -95,6 +113,10 @@ def review(path,marks,rate):
         checks.append({"shot":i+1,"center_variation":round(float(s[:,26:100,12:60].std()),2),
                        "moving":round(float(np.mean(motion>.5)),3)})
     audit,errors=continuity(path,rate)
+    if insert:
+        audit["bud"]=flower_check(path)
+        if not audit["bud"]["drooped"]:
+            errors.append("flower_droop_missing")
     for q in checks:
         if q["moving"]<.38 or q["center_variation"]<9:errors.append(q["shot"])
     if abs(len(frames)/8-marks[-1])>.14 or abs(len(wave)/48000-marks[-1])>.1:errors.append("duration")
@@ -105,12 +127,17 @@ def review(path,marks,rate):
 
 
 def run():
-    from .firefly import Lens,CUTS,BEATS
+    from .firefly import Lens, CUTS as original_cuts, BEATS as original_beats
     p=argparse.ArgumentParser()
     p.add_argument("--lib",required=True)
     p.add_argument("--output",required=True,type=Path)
     p.add_argument("--width",type=int,choices=[360,720,1080],default=720)
+    p.add_argument("--insert",action="store_true",help="加拍花苞低垂的近景")
     args=p.parse_args()
+    CUTS,BEATS=original_cuts.copy(),original_beats.copy()
+    if args.insert:
+        CUTS.insert(2,64/24)
+        BEATS.insert(2,("花苞垂下","越过机器人肩侧，向花蕊推进","下行音符回应警报"))
     out=args.output
     out.mkdir(exist_ok=False,parents=True)
     lens=Lens(args.lib,args.width)
@@ -124,7 +151,7 @@ def run():
     sheet=Image.new("RGB",(180*len(mids),320))
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as proc:
         for i in range(round(fps*CUTS[-1])):
-            image,mask=lens.frame(i/fps)
+            image,mask=lens.frame(i/fps,args.insert)
             proc.stdin.write(image.tobytes())
             if i in mids:
                 sheet.paste(Image.fromarray(image).resize((180,320)),(mids.index(i)*180,0))
@@ -133,7 +160,7 @@ def run():
         proc.stdin.close()
         if proc.wait():raise RuntimeError("encoder failed")
     sheet.save(out/"contact.jpg",quality=95)
-    report=review(out/"master.mp4",CUTS,fps)
+    report=review(out/"master.mp4",CUTS,fps,args.insert)
     save(out/"qa.json",report)
     save(out/"analysis.json",analyze(out/"master.mp4"))
     (out/"douyin.txt").write_text("它把最后一格电给了一朵花。\\n如果是你，会留下这一格电吗？\\n原创动画《借光》 · AI 辅助制作 #无对白动画",encoding="utf8")
