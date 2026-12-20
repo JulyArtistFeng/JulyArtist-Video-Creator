@@ -37,7 +37,7 @@ TEAL=v(.07,.38,.34)
 ICE=v(.13,.85,1)
 I=np.eye(3)
 
-def stage(t, insert=False):
+def stage(t, insert=False, choice=False):
     objects=[]
     def ell(p,r,color,gloss=.42,emit=0,R=I,tag=2):
         objects.append((np.asarray(p),np.broadcast_to(r,3),R,color,gloss,emit,tag))
@@ -45,7 +45,10 @@ def stage(t, insert=False):
         u=unit(b-a)
         w=unit(np.cross(u,v(0,0,1) if abs(u[2])<.96 else v(0,1,0)))
         ell((a+b)/2,[r,np.linalg.norm(b-a)/2+r*.47,r],color,.64,0,np.array([w,u,np.cross(w,u)]).T,tag)
-    reach=ease(t,4.15,6.12)
+    # A glance at the cell and a protective pull-in precede the offer.
+    doubt=(ease(t,4.12,4.57)-ease(t,4.76,5.23)) if choice else 0.
+    resolve=(ease(t,4.89,5.22)-ease(t,5.25,5.82)) if choice else 0.
+    reach=ease(t,5.04,6.31) if choice else ease(t,4.15,6.12)
     off=ease(t,9.44,10.04)
     on=ease(t,13.98,14.37)
     bow=ease(t,9.7,10.77)-ease(t,14.15,15.45)
@@ -54,6 +57,9 @@ def stage(t, insert=False):
     body=v(-.40,.70+drift,.02)
     head=body+v(.045+.13*bow,.657-.19*bow,.071+.14*bow)
     R=rot(.13+.38*ease(t,1.4,3.15)-.32*on,-.07-.14*reach+.22*on+.033*sin(t*3),.01+.16*reach+.49*bow)
+    if choice:
+        head+=v(-.045,-.052,.055)*doubt
+        R=rot(-.36*doubt,.087*doubt-.038*resolve,.28*doubt-.055*resolve)@R
     def part(p,r,col,gl=.48,em=0,tag=2):
         ell(head+R@v(*p),r,col,gl,em,R,tag)
     for side in [-1,1]:
@@ -87,7 +93,11 @@ def stage(t, insert=False):
             part((side*(.389+j*.026),-.119,.449-j*.02),[.008,.028,.013],GOLD,.22,.75*(1-off+on))
         xx=side*.191+.04*ease(t,1.8,2.28)
         yy=.018-.074*ease(t,2,3)+.104*on
-        openness=1-off+on
+        xx+=-.078*doubt+.033*resolve
+        yy+=-.093*doubt+.036*resolve
+        openness=(1-off+on)*(1-.43*doubt)
+        if choice:
+            openness*=min(1,abs(t-4.81)*11)
         for n in [2.28,4.31,9.25,14.53,15.84]:
             openness*=min(1,abs(t-n)*13)
         zz=.195+.387*(max(.1,1-(xx/.56)**2-((yy+.017)/.405)**2))**.5
@@ -100,6 +110,7 @@ def stage(t, insert=False):
     ell(aerial,.074,BLACK)
     ell(tip,.075,GOLD if on else v(.92,.046,.009),.53,blink+on*2)
     hand=blend(core+v(.10,-.085,.169),v(.455,.79,.28),reach)+v(0,.135*sin(reach*pi),0)
+    hand+=v(-.091,.077,-.034)*doubt
     hand=blend(hand,v(.121,.227,.32),ease(t,6.38,8.55))
     for side in [-1,1]:
         a=body+v(side*.321,.111,0)
@@ -140,13 +151,14 @@ def stage(t, insert=False):
         ell(root+v(.16*cos(a),.024,.14*sin(a)),[.098,.053,.073],BLACK,.85,0,rot(a))
     toss=ease(t,5.92,6.96)
     orb=blend(hand+v(0,.137,0),flower,toss)+v(0,.19*sin(pi*toss),0)
-    give=ease(t,4.05,4.8)*(1-ease(t,6.93,7.24))
+    release=ease(t,5.03,5.48) if choice else ease(t,4.05,4.8)
+    give=release*(1-ease(t,6.93,7.24))
     back=ease(t,11.46,13.99)
     ret=blend(flower+v(0,.13,.116),core+v(0,0,.13),back)+v(0,.42*sin(pi*back),.18*sin(2*pi*back))
     returning=ease(t,11.25,11.78)*(1-ease(t,13.97,14.32))
     if give>.01:ell(orb,.094*give,GOLD,.03,14,tag=6)
     if returning>.01:ell(ret,.073*returning,GOLD,.03,16,tag=6)
-    lamp=blend(blend(core+v(0,0,.22),orb,ease(t,3.98,4.83)),ret,ease(t,11.17,11.52))
+    lamp=blend(blend(core+v(0,0,.22),orb,release if choice else ease(t,3.98,4.83)),ret,ease(t,11.17,11.52))
     power=.026*blink+.35*give+.28*bloom+.37*returning
     n=next(i for i in range(7) if t<CUTS[i+1])
     u=(t-CUTS[n])/(CUTS[n+1]-CUTS[n])
@@ -163,6 +175,11 @@ def stage(t, insert=False):
         q=ease(t,64/24,4.25)
         cams[n]=(v(1.12-.39*q,1.21-.36*q,1.52-.36*q),
                  flower+v(-.11+.08*q,.04-.05*q,.04),1.42)
+    if choice and 4.25<=t<5.25:
+        q=ease(t,4.25,5.25)
+        # Both eyes and the hand share the frame. Stay on the flower side.
+        cams[n]=(v(.74-.28*q,1.30+.14*q,1.86-.19*q),
+                 v(-.25,1.09+.15*q,.28),1.36)
     return objects,cams[n],lamp,power,n
 
 class Lens:
@@ -189,8 +206,8 @@ class Lens:
                         c=(.58,.24,.056) if self.rng.random()<.25 else (.01,.11,.19)
                         cv2.rectangle(self.city,(a,z),(a+1,z+3),c,-1)
         self.city=cv2.GaussianBlur(self.city,(0,0),2.7)
-    def frame(self,t,insert=False):
-        objects,(o,target,focal),l,power,n=stage(t,insert)
+    def frame(self,t,insert=False,choice=False):
+        objects,(o,target,focal),l,power,n=stage(t,insert,choice)
         w,h=self.w,self.h
         f=unit(target-o)
         r=unit(np.cross(f,v(0,1,0)))

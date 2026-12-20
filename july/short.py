@@ -133,16 +133,25 @@ def run():
     p.add_argument("--output",required=True,type=Path)
     p.add_argument("--width",type=int,choices=[360,720,1080],default=720)
     p.add_argument("--insert",action="store_true",help="加拍花苞低垂的近景")
+    p.add_argument("--choice",action="store_true",help="加入收手、低头与抬眼的反应镜头")
     args=p.parse_args()
+    if args.choice:
+        args.insert=True
     CUTS,BEATS=original_cuts.copy(),original_beats.copy()
     if args.insert:
         CUTS.insert(2,64/24)
         BEATS.insert(2,("花苞垂下","越过机器人肩侧，向花蕊推进","下行音符回应警报"))
+    if args.choice:
+        CUTS.insert(4,5.25)
+        BEATS.insert(3,("犹豫","推近，低头护住电芯，眨眼再望向花","收低配乐，心跳两次后停顿"))
     out=args.output
     out.mkdir(exist_ok=False,parents=True)
     lens=Lens(args.lib,args.width)
     fps=24
     soundtrack(out,CUTS[-1])
+    if args.choice:
+        from .decision import score_mix, inspect
+        score_mix(out/"mix.wav")
     save(out/"board.json",[dict(start=a,end=b,beat=c,camera=d,audio=e) for a,b,(c,d,e) in zip(CUTS,CUTS[1:],BEATS)])
     cmd=[binary(),"-v","error","-nostdin","-f","rawvideo","-pix_fmt","rgb24","-s",f"{lens.w}x{lens.h}",
          "-r",str(fps),"-i","pipe:0","-i",str(out/"mix.wav"),"-c:v","libx264","-crf","16","-preset","fast",
@@ -151,7 +160,7 @@ def run():
     sheet=Image.new("RGB",(180*len(mids),320))
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as proc:
         for i in range(round(fps*CUTS[-1])):
-            image,mask=lens.frame(i/fps,args.insert)
+            image,mask=lens.frame(i/fps,args.insert,args.choice)
             proc.stdin.write(image.tobytes())
             if i in mids:
                 sheet.paste(Image.fromarray(image).resize((180,320)),(mids.index(i)*180,0))
@@ -161,6 +170,11 @@ def run():
         if proc.wait():raise RuntimeError("encoder failed")
     sheet.save(out/"contact.jpg",quality=95)
     report=review(out/"master.mp4",CUTS,fps,args.insert)
+    if args.choice:
+        report["decision"]=inspect(out/"master.mp4")
+        report["issues"].extend(report["decision"]["errors"])
+        if report["issues"]:
+            report.update(technical_pass=False,state="rejected")
     save(out/"qa.json",report)
     save(out/"analysis.json",analyze(out/"master.mp4"))
     (out/"douyin.txt").write_text("它把最后一格电给了一朵花。\\n如果是你，会留下这一格电吗？\\n原创动画《借光》 · AI 辅助制作 #无对白动画",encoding="utf8")
