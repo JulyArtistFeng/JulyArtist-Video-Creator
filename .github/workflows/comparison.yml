@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['july/lab.py', 'tools/p6.py', '.github/workflows/comparison.yml']
+    paths: ['july/lab.py', 'july/providers.py', 'july/media.py', 'tools/p6.py', '.github/workflows/comparison.yml']
 permissions:
   contents: read
 jobs:

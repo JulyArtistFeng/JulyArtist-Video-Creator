@@ -131,7 +131,9 @@ def script(selection,evidence,analysis,cfg,router):
         schema={"type":"object","properties":{"question":{"type":"string"}},
                 "required":["question"],"additionalProperties":False}
         def check_question(obj):
-            q=obj["question"].strip(" 。？?！")
+            if not isinstance(obj.get("question"), str):
+                raise ValueError("缺少开场")
+            q=obj["question"].strip(" 。？?！\n").replace(",", "，")
             if not re.fullmatch("[一-龥，]{4,21}",q) or not any(w in q for w in keywords):
                 raise ValueError("开场偏离实验")
             if q+"？" in topic["hooks"]:
@@ -139,10 +141,19 @@ def script(selection,evidence,analysis,cfg,router):
             return q+"？"
         keywords={"beats":["音","拍","频率","节奏"],"neighbours":["点","色","投票","分类","近邻"],
                   "sprint":["车","追","赢","终点","胜","赛"]}[topic["kind"]]
-        for instruction in ("写一句让人好奇的简短中文问句","用观众口吻提出一个猜想问题","用关键词开头提出一个问题"):
+        brief={"beats":"同时播放两个相近的音，听众会听到音量变化",
+               "neighbours":"白点的颜色由离它最近的一组点投票决定",
+               "sprint":"在终点前青车提速追赶领先的金车"}[topic["kind"]]
+        attempts=[
+            ("写一句让人好奇的简短中文问句",original["lines"]),
+            ("用观众口吻提出一个猜想问题",brief),
+            ("提出一个关于"+keywords[0]+"的疑问，请用为什么开头",brief),
+            ("用疑问句让观众预测结果，问题中要有"+keywords[0],brief),
+            ("只根据关键词和画面提问，语言口语化",brief)]
+        for instruction,context in attempts:
             try:
                 q=router.ask(instruction+"。只用汉字，必须包含至少一个关键词，最多十八字。禁止增加事实或数字。仅返回 question 字段。",
-                    {"关键词":keywords,"内容":original["lines"],"参考节奏":analysis.get("comparison",{})},
+                    {"关键词":keywords,"内容":context,"参考节奏":analysis.get("comparison",{})},
                     validate=check_question,schema=schema)
                 return {"lines":validate(original),"title":q,"hook":q,"origin":"local_model_and_computed",
                         "structure":"experiment","alternatives":topic["hooks"]}
