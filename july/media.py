@@ -56,6 +56,19 @@ def scan(path, seconds=180, hz=5):
     return frames
 
 
+def graphic_changes(frames, hz):
+    """Detect paired changes of title and caption, separately from camera cuts."""
+    def changes(zone):
+        return np.concatenate([np.abs(np.diff(zone[i:i+129].astype("f"),axis=0)).mean(axis=(1,2))
+                               for i in range(0,len(zone)-1,128)])
+    top = changes(frames[:, :32])
+    bottom = changes(frames[:, -32:])
+    radius = max(1,round(.2*hz))
+    paired = np.array([min(value, bottom[max(0,i-radius):i+radius+1].max())
+                       for i,value in enumerate(top)])
+    return cut_times(paired * 4, hz)
+
+
 def analyze(path, transcript="", comments=(), seconds=180, hz=20):
     """Measure the work itself. Popularity must be independently supplied by its owner."""
     if not 1 <= seconds <= 300:
@@ -96,7 +109,7 @@ def analyze(path, transcript="", comments=(), seconds=180, hz=20):
     return {"file": Path(path).name, "sample_seconds": duration, "sample_cap_s": seconds,
             "sample_hz":hz,"phases":phases, "median_segment_s":round(float(np.median(np.diff(windows))),2),
             "opening_motion": phases["opening"]["motion"], "cut_candidates_s": cuts,
-            "segments": timeline, "cuts_in_opening": sum(s <= 3 for s in cuts),
+            "graphic_changes_s": graphic_changes(frames,hz), "segments": timeline, "cuts_in_opening": sum(s <= 3 for s in cuts),
             "estimated_shot_s": round(duration / (len(cuts) + 1), 2),
             "audio_active": round(float((rms > .01).mean()), 3) if full else None,
             "opening_text": transcript.strip()[:65], "ending_text": transcript.strip()[-65:],

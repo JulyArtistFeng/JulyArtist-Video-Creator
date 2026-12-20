@@ -26,7 +26,8 @@ def score(truth, found, tolerance=.15):
 
 def detect(path):
     from scenedetect import detect as scenes, ContentDetector, AdaptiveDetector
-    results={"JulyArtist":media.analyze(path)["cut_candidates_s"]}
+    analysis=media.analyze(path)
+    results={"JulyArtist":analysis["cut_candidates_s"], "GraphicChanges":analysis["graphic_changes_s"]}
     args=media.command("-i",path,"-v","info","-an","-vf","select='gt(scene,0.30)',showinfo","-f","null","-")
     log=subprocess.run(args,capture_output=True,check=True,timeout=180).stderr.decode(errors="replace")
     results["FFmpeg"]=list(map(float,re.findall(r"pts_time:\s*([0-9.]+)",log)))
