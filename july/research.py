@@ -212,6 +212,41 @@ def discover(studio, cfg, trend, router):
     return proposals
 
 
+def contains_term(text, term):
+    term=term.strip().casefold()
+    if not term:
+        return False
+    if term.isascii():
+        return bool(re.search(r"(?<![a-z0-9])"+re.escape(term)+r"(?![a-z0-9])",text.casefold()))
+    return term in text.casefold()
+
+
+def relevance(topic, title, *, builtin=False, discovery=False, url=None):
+    """A shared subject is context only. Each group needs at least one matching term."""
+    if url and url==topic["source"]:
+        return "source"
+    broad=any(contains_term(title,t) for t in topic["tags"])
+    if discovery:
+        return "context" if broad else None
+    groups=topic.get("signal_terms")
+    if builtin:
+        moon=["月球","月亮","moon","lunar"]
+        groups={
+            "spin":[moon,["潮汐锁定","自转","同一面","背面","tidal locking","rotation","far side","same face"]],
+            "tilt":[["月食","月全食","月偏食","lunar eclipse","blood moon"]],
+            "phase":[["月相","月牙","满月","新月","moon phase","moon phases","phases of the moon","full moon","new moon"]]
+        }.get(topic["id"],groups)
+    if groups is None:
+        return "keyword" if broad else None
+    if (not isinstance(groups,list) or not groups or any(not isinstance(group,list) or not group or
+        any(not isinstance(term,str) or not term.strip() for term in group) for group in groups)):
+        raise ValueError("signal_terms 须为非空关键词分组")
+    matched=[any(contains_term(title,term) for term in group) for group in groups]
+    if all(matched):
+        return "terms"
+    return "context" if broad or matched[0] else None
+
+
 def rank(studio, cfg, trend, analysis, jid, candidates=None):
     past = {r[0] for r in studio.db.execute(
         "SELECT topic FROM jobs WHERE id!=? AND state NOT IN ('failed','rejected')",(jid,))}
@@ -222,17 +257,25 @@ def rank(studio, cfg, trend, analysis, jid, candidates=None):
             continue
         if p["id"] in past and not cfg["allow_repeat"]:
             continue
-        match = lambda title:any(tag.casefold() in title.casefold() for tag in p["tags"])
-        hits = [s for s in trend["signals"] if match(s["title"]) or s.get("url")==p["source"]]
-        demand = sum(match(q) for q in set(analysis["questions"]))
+        def classify(title,url=None):
+            return relevance(p,title,builtin=candidates is None and not cfg["catalog"],
+                             discovery=cfg["discovery"],url=url)
+        hits, related = [], []
+        for signal in trend["signals"]:
+            reason=classify(signal["title"],signal.get("url") or signal.get("source"))
+            if reason=="context":
+                related.append(signal["title"][:160])
+            elif reason:
+                hits.append(signal | {"matched_by":reason})
+        demand = sum(classify(q) not in (None,"context") for q in set(analysis["questions"]))
         if cfg["require_signals"] and not hits and not demand:
             continue
         memory = prior.get(p["series"],{})
         factors = {"interest":editorial.evidence(hits), "questions":min(6,2*demand),
                    "specific_hook":int("？" in p["hook"]), "strategy":memory.get("lift",0),
-                   "direction":3*int(any(match(s) or p["series"]==s for s in cfg["focus"]))}
+                   "direction":3*int(any(p["series"]==s or any(contains_term(s,t) for t in p["tags"]) for s in cfg["focus"]))}
         rows.append({"candidate":p,"factors":factors,"score":sum(factors.values()),
-                     "matches":hits,"next_action":memory.get("next_action","")})
+                     "matches":hits,"context_only":related[:10],"next_action":memory.get("next_action","")})
     if not rows:
         raise ValueError("没有可用新选题，请补充已核实的题库或信号")
     rows.sort(key=lambda it:it["score"],reverse=True)

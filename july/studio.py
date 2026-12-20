@@ -85,9 +85,11 @@ def page(db,nonce,selected="",message="",busy=False):
                 leader=ranking[0]
                 hits=leader.get("matches",[])
                 signals="".join(f'<p>{esc(x.get("title",""))} · {esc(x.get("source",""))}</p>' for x in hits[:5])
+                related=leader.get("context_only",[])
                 notes+=('<details><summary>查看选题依据与备选开场</summary>'
                         +f'<p>匹配信号 {len(hits)} 条 · 参考片 {summary.get("samples",0)} 部</p>'
                         +(signals or '<p>暂无匹配信号，按题库或需求选题。</p>')
+                        +(''.join(f'<p>仅背景关联，未计分 · {esc(t)}</p>' for t in related[:3]))
                         +''.join(f'<p>{esc(t)}</p>' for t in writer.get("alternatives",[]))
                         +'<p>'+esc(writer.get("decision",""))+'</p></details>')
         elif state in ("failed","rejected"):

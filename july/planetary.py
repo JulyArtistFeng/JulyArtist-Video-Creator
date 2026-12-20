@@ -65,6 +65,8 @@ def candidates(cfg):
         n = body["name"]
         result.append({"id":"orbit_"+body["key"],"series":cfg["series"],"source":body["url"],
                        "tags":[n,body["key"],"自转","公转","行星"],"hook":f"{n}的钟怎么走？",
+                       "signal_terms":[[n,body["key"]],["公转","自转","昼夜","一年","一天","solar day",
+                           "length of day","orbital period","rotation","rotates","retrograde spin"]],
                        "world":body["key"],"title":n+"的两只钟"})
     return result
 

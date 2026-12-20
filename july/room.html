@@ -70,7 +70,8 @@ function tick(){
  draw(t);
 }
 function animate(){if(v.paused||v.ended)return;tick();requestAnimationFrame(animate)}
-v.onplay=animate;v.onseeked=tick;v.onloadedmetadata=tick;
+v.onplay=animate;v.onseeked=tick;v.onloadedmetadata=()=>{v.dataset.ready="yes";tick()};
+v.onerror=()=>{$('#hint').textContent='此浏览器无法解码视频，请下载后用支持 H.264 的浏览器打开。'};
 $('#replay').onclick=()=>seek(0);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 function draw(t){

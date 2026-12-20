@@ -17,7 +17,7 @@ def fingerprints(s):
 
 def social(rows,now,hours=48):
     """One latest observation per URL. Never divide lifetime views by a short interval."""
-    seen={}
+    samples={}
     for r in rows:
         if r.get("type") not in ("trend","competitor","demand"):
             raise ValueError("未知来源类型")
@@ -29,22 +29,42 @@ def social(rows,now,hours=48):
             raise ValueError("观测时间无效")
         if now-ts>3600*hours:continue
         key=(src,canon(r["title"]) if r["type"]=="demand" else "")
-        if key in seen and seen[key]["observed_at"]==ts and r!=seen[key]:
+        if "views" in r and (type(r["views"]) is not int or not 0<=r["views"]<=10**15):
+            raise ValueError("累计播放数无效")
+        if ("previous_at" in r)!=("previous_views" in r) or ("previous_at" in r and "views" not in r):
+            raise ValueError("播放增量字段不完整")
+        bucket=samples.setdefault(key,{})
+        if ts in bucket and r!=bucket[ts]:
             raise ValueError("相同时间存在冲突观测")
-        if key not in seen or seen[key]["observed_at"]<ts:seen[key]=r
+        bucket[ts]=r
     out=[]
-    for r in seen.values():
-        age=max(0,now-r["observed_at"])/3600
+    for bucket in samples.values():
+        ts=max(bucket)
+        r=bucket[ts]
+        age=max(0,now-ts)/3600
         velocity=None
+        previous=r.get("previous_at")
+        old=r.get("previous_views")
         if "previous_at" in r:
-            gap=r["observed_at"]-r["previous_at"]
-            if not 300<=gap<=86400 or not 0<=r["previous_views"]<=r["views"]:
+            if type(previous) is not int or type(old) is not int:
+                raise ValueError("播放增量字段类型错误")
+            if previous in bucket and bucket[previous].get("views",old)!=old:
+                raise ValueError("前次观测与记录不一致")
+        elif "views" in r and r["type"]!="demand":
+            times=[t for t,s in bucket.items() if 300<=ts-t<=86400 and
+                   "views" in s and s["type"]==r["type"] and canon(s["title"])==canon(r["title"])]
+            if times:
+                previous=max(times)
+                old=bucket[previous]["views"]
+        if previous is not None:
+            gap=ts-previous
+            if not 300<=gap<=86400 or not 0<=old<=r["views"]:
                 raise ValueError("播放增量区间无效")
-            velocity=(r["views"]-r["previous_views"])*3600/gap
+            velocity=(r["views"]-old)*3600/gap
             if not math.isfinite(velocity):raise ValueError("播放增量异常")
         w=(1+min(4,math.log10(1+(velocity or 0))))*2**(-age/12)
         out.append({k:r[k] for k in ("source","title","type","observed_at")}|
-                   {"weight":round(w,4),"views_per_hour":velocity,"age_hours":round(age,2)})
+                   {"weight":round(w,4),"views_per_hour":velocity,"baseline_at":previous,"age_hours":round(age,2)})
     return sorted(out,key=lambda x:-x["weight"])
 
 

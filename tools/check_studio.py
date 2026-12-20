@@ -44,7 +44,7 @@ def check(page, url, root):
     assert read(second,"qa")["pass"]
     assert not (Path(root)/second/"delivery").exists()
     page.get_by_role("button",name="打开逐镜审片室").click(timeout=120000)
-    page.wait_for_function("document.querySelector('video').readyState >= 1",timeout=120000)
+    expect(page.locator("#movie")).to_have_attribute("data-ready","yes",timeout=120000)
     assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
     page.get_by_role("button",name="标记此处").click()
     page.locator("textarea").fill("检查角色视线")

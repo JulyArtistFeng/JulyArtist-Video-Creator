@@ -55,3 +55,9 @@ python -m july.casting local/casting2 --sid 3 41 64 --speed 0.98
 ```bash
 python -m july.dialogue local/master.mp4 local/line.wav local/retake --start 0.11 --licensed --credit "授权配音署名"
 ```
+
+## 信号与题目是否真的相关
+
+内置题库将仅提到行星、月球等主体的消息列在「仅背景关联」，不增加该题的热度分。以金星为例，消息还需涉及自转、周期或昼夜等才属于这一栏目的选题信号。日食不会因为共用英文 eclipse 给月食加分。动态文章使用原文地址对应选题，避免相同栏目里的每篇报道都给所有候选题加分。人工题库支持填写 `"signal_terms":[["金星","Venus"],["自转","公转","rotation"]]`。每组至少命中一个词，组间需全部命中。未填写时沿用原有 tags 规则。词组命中有歧义，不能替代事实核查。
+
+导入 observations 时，如未提供 previous_at 和 previous_views，系统会在有效时间内寻找同一地址、同类、同标题、相隔 5 分钟至 24 小时的最近一次播放量记录。基线写入 baseline_at。只有一次记录时保留空增速。显式历史值与已导入的同时间记录矛盾时，停止处理并提示核对。该规则不对评论问题推测播放增速。
