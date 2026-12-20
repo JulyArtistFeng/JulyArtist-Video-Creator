@@ -21,6 +21,11 @@ set "CONFIG=examples\observatory.json"
 if exist "local\channel.json" set "CONFIG=local\channel.json"
 set "VOICEOPT="
 if exist "local\voice-profile.json" set "VOICEOPT=--voice-profile local\voice-profile.json"
+if /i "%~1"=="--experiments" (
+    set "CONFIG=examples\experiments.json"
+    set "JULY_HOME=studio\experiments"
+    set "VOICEOPT="
+)
 "%PYEXE%" -m july --config "%CONFIG%" %VOICEOPT% studio --open || goto failed
 exit /b 0
 :failed
