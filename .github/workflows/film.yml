@@ -20,6 +20,7 @@ jobs:
       - name: Compile, render and inspect the final film
         run: |
           python -m pip install '.[film]'
+          python -m unittest tests.test_decision -v
           cc -std=c11 -shared -fPIC -O3 -ffast-math july/lens.c -lm -o lens.so
           python -m july.short --lib ./lens.so --output screening --choice
       - uses: actions/upload-artifact@v6

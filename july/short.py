@@ -146,6 +146,10 @@ def run():
         BEATS.insert(3,("犹豫","推近，低头护住电芯，眨眼再望向花","收低配乐，心跳两次后停顿"))
     out=args.output
     out.mkdir(exist_ok=False,parents=True)
+    take=False
+    if args.choice:
+        from .decision import audition
+        take=audition(args.lib,out)
     lens=Lens(args.lib,args.width)
     fps=24
     soundtrack(out,CUTS[-1])
@@ -160,7 +164,7 @@ def run():
     sheet=Image.new("RGB",(180*len(mids),320))
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as proc:
         for i in range(round(fps*CUTS[-1])):
-            image,mask=lens.frame(i/fps,args.insert,args.choice)
+            image,mask=lens.frame(i/fps,args.insert,take)
             proc.stdin.write(image.tobytes())
             if i in mids:
                 sheet.paste(Image.fromarray(image).resize((180,320)),(mids.index(i)*180,0))
@@ -171,6 +175,7 @@ def run():
     sheet.save(out/"contact.jpg",quality=95)
     report=review(out/"master.mp4",CUTS,fps,args.insert)
     if args.choice:
+        report["performance"]=take
         report["decision"]=inspect(out/"master.mp4")
         report["issues"].extend(report["decision"]["errors"])
         if report["issues"]:

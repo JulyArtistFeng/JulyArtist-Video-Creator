@@ -57,9 +57,15 @@ def stage(t, insert=False, choice=False):
     body=v(-.40,.70+drift,.02)
     head=body+v(.045+.13*bow,.657-.19*bow,.071+.14*bow)
     R=rot(.13+.38*ease(t,1.4,3.15)-.32*on,-.07-.14*reach+.22*on+.033*sin(t*3),.01+.16*reach+.49*bow)
+    # Each option uses the same rig and lighting.
+    yaw,tilt,look,pan,dolly={
+        "guarded":(.36,.28,.078,0.,0.),
+        "measured":(.21,.215,.035,-.24,-.06),
+        "close":(.165,.235,.041,-.32,-.21)
+    }.get(choice,(.36,.28,.078,0.,0.))
     if choice:
         head+=v(-.045,-.052,.055)*doubt
-        R=rot(-.36*doubt,.087*doubt-.038*resolve,.28*doubt-.055*resolve)@R
+        R=rot(-yaw*doubt,.087*doubt-.038*resolve,tilt*doubt-.055*resolve)@R
     def part(p,r,col,gl=.48,em=0,tag=2):
         ell(head+R@v(*p),r,col,gl,em,R,tag)
     for side in [-1,1]:
@@ -93,7 +99,7 @@ def stage(t, insert=False, choice=False):
             part((side*(.389+j*.026),-.119,.449-j*.02),[.008,.028,.013],GOLD,.22,.75*(1-off+on))
         xx=side*.191+.04*ease(t,1.8,2.28)
         yy=.018-.074*ease(t,2,3)+.104*on
-        xx+=-.078*doubt+.033*resolve
+        xx+=-look*doubt+.033*resolve
         yy+=-.093*doubt+.036*resolve
         openness=(1-off+on)*(1-.43*doubt)
         if choice:
@@ -178,8 +184,8 @@ def stage(t, insert=False, choice=False):
     if choice and 4.25<=t<5.25:
         q=ease(t,4.25,5.25)
         # Both eyes and the hand share the frame. Stay on the flower side.
-        cams[n]=(v(.74-.28*q,1.30+.14*q,1.86-.19*q),
-                 v(-.25,1.09+.15*q,.28),1.36)
+        cams[n]=(v(.74-.28*q+pan,1.30+.14*q,1.86-.19*q+dolly),
+                 v(-.25+(.068*q*q if choice=='measured' else 0),1.09+.15*q,.28),1.36)
     return objects,cams[n],lamp,power,n
 
 class Lens:
