@@ -107,6 +107,9 @@ def read_clip(path, fps, frames, offset=0):
 
 
 def overlay(im, topic, sh, i, u, progress, caption, cover=False):
+    if sh["scene"]=="lab":
+        from .lab import layout
+        return layout(im,topic,sh,i,u,progress,caption,cover)
     if sh["scene"]=="observatory":
         return observatory.layout(im,topic,sh,i,u,progress,caption,cover)
     d = ImageDraw.Draw(im, "RGBA")
@@ -144,6 +147,9 @@ def render(folder, topic, shots, cfg, assets, repair=False):
                     t = (sh["start"]+j)/fps
                     if src:
                         base = next(src)
+                    elif sh["scene"]=="lab":
+                        from .lab import picture
+                        base=picture(sh,u,t)
                     elif sh["scene"]=="observatory":
                         base = observatory.picture(sh,u,t)
                     else:

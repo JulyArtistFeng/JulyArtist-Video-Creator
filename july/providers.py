@@ -126,7 +126,31 @@ def script(selection,evidence,analysis,cfg,router):
         result=pitch(topic,evidence,analysis,router,validate)
         return result | {"origin":"pitch_room","title":topic["title"],"hook":result["lines"][0]}
     original = {"lines":[s.get("line","") for s in shots]}
-    origin = "computed" if cfg["observatory"] else "curated"
+    origin = "computed" if cfg["observatory"] or cfg.get("experiments") else "curated"
+    if cfg.get("experiments") and cfg["models"]:
+        schema={"type":"object","properties":{"question":{"type":"string"}},
+                "required":["question"],"additionalProperties":False}
+        def check_question(obj):
+            q=obj["question"].strip(" 。？?！")
+            if not re.fullmatch("[一-龥，]{4,21}",q) or not any(w in q for w in keywords):
+                raise ValueError("开场偏离实验")
+            if q+"？" in topic["hooks"]:
+                raise ValueError("需独立创作")
+            return q+"？"
+        keywords={"beats":["音","拍","频率","节奏"],"neighbours":["点","色","投票","分类","近邻"],
+                  "sprint":["车","追","赢","终点","胜","赛"]}[topic["kind"]]
+        for instruction in ("写一句让人好奇的简短中文问句","用观众口吻提出一个猜想问题","用关键词开头提出一个问题"):
+            try:
+                q=router.ask(instruction+"。只用汉字，必须包含至少一个关键词，最多十八字。禁止增加事实或数字。仅返回 question 字段。",
+                    {"关键词":keywords,"内容":original["lines"],"参考节奏":analysis.get("comparison",{})},
+                    validate=check_question,schema=schema)
+                return {"lines":validate(original),"title":q,"hook":q,"origin":"local_model_and_computed",
+                        "structure":"experiment","alternatives":topic["hooks"]}
+            except RuntimeError:
+                pass
+        if cfg["require_model"]:
+            raise RuntimeError("无合格的实验开场")
+        return {"lines":validate(original),"title":topic["title"],"hook":topic["hook"],"origin":"computed"}
     if cfg["observatory"] and cfg["models"]:
         # Numeric passages stay deterministic. The model can author the audience question.
         name=evidence["world"]["name"]

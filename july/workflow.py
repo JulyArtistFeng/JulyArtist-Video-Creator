@@ -6,7 +6,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from . import audio,edit,operations,providers,qa,research,planetary,assets
+from . import lab,audio,edit,operations,providers,qa,research,planetary,assets
 from .storage import digest,encode,save
 
 DEFAULT = {
@@ -17,7 +17,7 @@ DEFAULT = {
     "model_cover":False,"model_music":False,"width":720,"fps":24,
     "max_reworks":1,"metrics_inbox":"","discovery":False,"article_hosts":[],
     "series":"今日新知","style":"冷暖对照，真实运动，连续光照","character":"同一位原创卡通讲解员",
-    "observatory":False,"score_only":False,"asset_pool":"","max_age_hours":0,"metrics_mapping":{},
+    "experiments":False,"seed":7,"observatory":False,"score_only":False,"asset_pool":"","max_age_hours":0,"metrics_mapping":{},
     "verify_speech":False,"voice_mastering":False,"pitch_room":False,"observations":"","voice_profile":{}
 }
 
@@ -59,6 +59,9 @@ def config(overrides):
         raise ValueError("多方案创作需配置本机模型以及动态发现或自有题库")
     if cfg["score_only"] and cfg["verify_speech"]:
         raise ValueError("纯配乐无法核听旁白")
+    if cfg["experiments"] and (cfg["catalog"] or cfg["observatory"] or cfg["discovery"] or
+            cfg["model_music"] or cfg["asset_pool"]):
+        raise ValueError("计算实验使用独立选题、台词和配乐")
     if cfg["observatory"] and (cfg["discovery"] or cfg["catalog"]):
         raise ValueError("行星计算不能与动态文章或外部题库共用")
     if cfg["discovery"]:
@@ -127,21 +130,27 @@ class Pipeline:
         trend = self.step("trend",lambda:research.collect(cfg))
         refs = self.step("viral",lambda:research.reverse(cfg,trend,route))
         proposals = research.discover(db,cfg,trend,route) if cfg["discovery"] else None
+        if cfg["experiments"]:
+            proposals=lab.propose(cfg["seed"])
         if cfg["observatory"]:
             proposals = planetary.candidates(cfg)
         with db.atomic():
             picked = self.step("strategy",lambda:research.rank(db,cfg,trend,refs,jid,proposals))
             topic = picked["selected"]
             db.db.execute("UPDATE jobs SET topic=?,series=? WHERE id=?",(topic["id"],topic["series"],jid))
-        if cfg["observatory"]:
+        if cfg["experiments"]:
+            topic=lab.develop(topic,picked["strategy"],refs)
+            fact=self.step("fact",lambda:lab.fact(topic))
+            picked=picked | {"selected":topic}
+        elif cfg["observatory"]:
             fact = self.step("fact",lambda:planetary.verify(topic["world"],cfg["verify_online"]))
             topic = planetary.develop(topic,fact,"结论前置" in picked["strategy"])
             picked = picked | {"selected":topic}
         else:
             fact = self.step("fact",lambda:research.check(topic,cfg))
         draft = self.step("writer",lambda:providers.script(picked,fact,refs,cfg,route))
-        if draft["origin"]=="pitch_room":
-            topic=topic | {"hook":draft["hook"]}
+        if draft["origin"]=="pitch_room" or cfg["experiments"]:
+            topic=topic | {"hook":draft["hook"],"title":draft["title"]}
         board = self.step("storyboard",lambda:providers.storyboard(topic,draft))
         plan = self.step("director",lambda:providers.direct(topic,board))
 
@@ -182,11 +191,16 @@ class Pipeline:
             return {"assigned":[{"shot":i,"tags":s["matched_tags"],"offset":s["offset"]} for i,s in
                                 enumerate(timeline) if s.get("matched_tags")],
                     "assets":{k:{"filename":v.name,"sha256":digest(v)} for k,v in self.assets.items()},
-                    "renderer":"observatory" if cfg["observatory"] else
+                    "renderer":"simulation" if cfg["experiments"] else "observatory" if cfg["observatory"] else
                                "licensed_or_model" if "0" in self.assets else "orbital"}
 
         def review():
             result = qa.inspect(folder,timeline,cfg)
+            if cfg["experiments"]:
+                if timeline[-1]["line"]!=fact["claim"] or lab.fact(topic)!=fact:
+                    result["errors"].append("experiment_mismatch")
+                    result["pass"]=False
+                result["scope"]="technical_and_recomputed_answer"
             if cfg["observatory"]:
                 result["errors"].extend(planetary.audit(fact,timeline))
                 result["pass"]=not result["errors"]

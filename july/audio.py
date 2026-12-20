@@ -124,7 +124,8 @@ def soundtrack(n, cues, shots):
 def mix(folder, shots, clips, fps, music_file=None, repair=False):
     n = sum(s["frames"] for s in shots) * RATE // fps
     cues = [s["start"] * RATE // fps for s in shots]
-    music = samples(music_file,n/RATE+1) if music_file else (
+    from . import lab
+    music = lab.music(n,cues,shots) if shots[0]["scene"]=="lab" else samples(music_file,n/RATE+1) if music_file else (
         soundtrack(n,cues,shots) if clips is None or shots[0]["scene"]=="observatory" else score(n,cues))
     if len(music) < n or not np.isfinite(music).all() or not music.any():
         raise ValueError("配乐长度或内容无效")

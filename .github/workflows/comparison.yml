@@ -1,0 +1,50 @@
+name: Cross-topic comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['july/lab.py', 'tools/p6.py', '.github/workflows/comparison.yml']
+permissions:
+  contents: read
+jobs:
+  model:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      JULY_TRUST_LOCAL: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Prepare CPU runner
+        run: |
+          apt_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_sources[@]}" update -qq
+          sudo apt-get "${apt_sources[@]}" install -y --no-install-recommends ffmpeg fonts-noto-cjk espeak-ng
+          python -m pip install .
+          python -m pip install scenedetect==0.6.7 opencv-python-headless==4.11.0.86
+      - name: Start local inference without cloud features
+        run: |
+          docker run -d --name workshop --publish 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama
+          for i in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:11434/api/version; then break; fi
+            sleep 2
+          done
+          docker exec workshop ollama pull qwen2.5:1.5b
+          docker exec workshop ollama list
+      - name: Produce three unseen cases and compare detectors
+        run: python -m tools.p6 studio --seed 37 --model qwen2.5:1.5b
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Cross-topic-study
+          retention-days: 14
+          path: |
+            studio/*.json
+            studio/*/*.json
+            studio/*/master.mp4
+            studio/*/contact.jpg
