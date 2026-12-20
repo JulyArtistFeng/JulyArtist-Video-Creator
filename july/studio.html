@@ -51,7 +51,7 @@ input:not([type=hidden],[type=checkbox]){display:block;width:100%;border:1px sol
 .secondary{background:transparent;border:1px solid #536270;color:#d2d7e0}
 footer{margin:23px 0;overflow-wrap:anywhere}
 .empty{margin:13vh auto;max-width:420px}
-.notice{padding:10px 3.3vw}
+.notice{padding:10px 3.3vw}.screen{margin-top:15px}.drop{background:#1c222a;padding:12px;border-radius:9px;margin:0 0 18px}.drop summary{font-weight:600}.drop input[type=file]{max-width:100%;font-size:12px}details p{overflow-wrap:anywhere}
 @media(max-width:1050px){main{grid-template-columns:minmax(0,1fr)}.queue{display:flex;gap:12px;overflow-x:auto}aside h2{display:none}.job{min-width:190px}.insights{margin:4px 0;padding:0;border:none}.insights p,.insights small{display:inline;margin-right:10px}}
 @media(max-width:720px){body{font-size:14px}article{grid-template-columns:1fr;gap:24px}main{padding:12px 5vw}header strong{font-size:17px}header small{display:none}button{font-size:14px;padding:8px 14px}.preview video{max-height:55vh}section{padding-bottom:24px}}
 </style>
@@ -59,6 +59,16 @@ footer{margin:23px 0;overflow-wrap:anywhere}
 <body>
 <header><strong><i></i>七月制片室</strong><small>JULYARTIST　 /　 本地制作　 ·　 人工发布</small>{{create}}</header>
 {{notice}}
-<main><aside><h2>制作记录 <small>{{count}}</small></h2><div class="queue">{{menu}}</div><div class="insights"><small>栏目复盘</small>{{insights}}</div></aside>
+<main><aside>
+<details class="drop"><summary>＋ 审自己的视频</summary>
+<form method="post" enctype="multipart/form-data" action="/review-local">
+<input type="hidden" name="nonce" value="{{nonce}}">
+<label>待审短片 · 3 至 120 秒<input type="file" name="source" accept="video/mp4,.mp4" required></label>
+<label>参考片 · 可选，最多 3 部<input type="file" name="references" accept="video/mp4,.mp4" multiple></label>
+<label><input type="checkbox" name="rights" value="yes" required> 我有权在本机分析这些视频</label>
+<button class="secondary">开始逐镜分析</button>
+<p>合计不超过 80 MB。仅在本机临时处理，返回结果后清理文件。生成时请留在当前页。</p>
+</form></details>
+<h2>制作记录 <small>{{count}}</small></h2><div class="queue">{{menu}}</div><div class="insights"><small>栏目复盘</small>{{insights}}</div></aside>
 {{review}}</main>
 </body></html>

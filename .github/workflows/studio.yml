@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/studio.yml', 'tools/check_studio.py','july/studio.*','july/operations.py']
+    paths: ['.github/workflows/studio.yml', 'tools/check_studio.py','july/studio.*','july/drop.py','july/room.*','july/comparison.py','july/openings.py','july/operations.py']
 permissions:
   contents: read
 jobs:

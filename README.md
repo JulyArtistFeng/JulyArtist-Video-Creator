@@ -4,7 +4,7 @@
 [![Studio](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/studio.yml/badge.svg)](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/studio.yml)
 [![Windows](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/windows.yml/badge.svg)](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/windows.yml)
 
-**七月制片室 · v0.3.0 创意制片预览版**
+**七月制片室 · v0.4.0 逐镜审片与中文配音预览版**
 
 当前优先做四件事。识别正在升温的选题，研究观众为何停留，比较不同的原创开头，逐镜审核成片。用户手动发布，长期经营与变现后置。
 
@@ -18,7 +18,9 @@
 
 [部署与日常操作](docs/DEPLOY.md) · [制作方式与素材](docs/MODELS.md) · [15 项协作合同](docs/AGENTS.md) · [测试与实测证据](docs/VALIDATION.md) · [平台与许可](docs/RIGHTS.md)
 
-**已有成片时**　运行 `python -m july openings master.mp4 screening.html` 生成[三秒盲测](docs/CREATIVE.md#三秒开场盲测)。系统从同一作品挑出一个倒叙镜头，两版保留相同声音和后续画面。播放顺序随机，观众看完再揭晓版本。
+**已有成片时**　打开工作台，点击「审自己的视频」。加入一条自己的短片和最多三条参考片，逐镜回看、定位音频问题、盲测两个开场并导出带时间的返工记录。可单独启动六声盲听，挑选音色后再用于下一条作品。[审片与配音操作指南](docs/ROOM.md)
+
+**进度**　当前可完成单账号本地科普制作、独立三维短片、授权参考片测量、同组留存对照、可选本地多稿创作和人工审片。仍需验证真实抖音样本、跨题材自动编导、持续的角色表演、中文发音和审美判断。现阶段不承诺爆款或同类产品排名。自动发布、长期经营和变现暂缓。
 
 ## 第一次使用
 

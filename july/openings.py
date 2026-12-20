@@ -53,7 +53,15 @@ def screening(source, output, alternative=None, cut=None):
     source, output = Path(source).resolve(), Path(output)
     if not source.is_file() or output.suffix.lower() != ".html" or output.exists():
         raise ValueError("请选择本地视频和未使用的 .html 输出路径")
-    report = media.analyze(source)
+    clips, result = compare(source, media.analyze(source), alternative, cut)
+    template = Path(__file__).with_name("openings.html").read_text("utf-8")
+    page = template.replace("__CLIPS__", json.dumps(clips)).replace("__START__", f"{result['alternate_start_s']:.2f}")
+    with output.open("x", encoding="utf-8") as f:
+        f.write(page)
+    return {"screening":str(output), **result}
+
+
+def compare(source, report, alternative=None, cut=None):
     length, start = plan(report, alternative, cut)
     original = frames(source, 0, N)
     insert = frames(source, start, length)
@@ -83,10 +91,6 @@ def screening(source, output, alternative=None, cut=None):
         changes = np.abs(decoded[0].astype(float) - decoded[1]).mean(axis=(1, 2))
         if changes[:length].mean() < 2 or changes[length:].max() > 1:
             raise ValueError("开场差异过小或共同段不一致，请改选镜头")
-    template = Path(__file__).with_name("openings.html").read_text("utf-8")
-    page = template.replace("__CLIPS__", json.dumps(clips)).replace("__START__", f"{start/FPS:.2f}")
-    with output.open("x", encoding="utf-8") as f:
-        f.write(page)
-    return {"screening":str(output), "alternate_start_s":start/FPS, "replaced_frames":length,
+    return clips, {"alternate_start_s":start/FPS, "replaced_frames":length,
             "same_tail_frames":N-length, "mean_head_delta":round(float(changes[:length].mean()), 3),
             "max_tail_delta":round(float(changes[length:].max()), 3), "state":"review"}

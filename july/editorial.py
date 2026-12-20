@@ -88,7 +88,7 @@ def pitch(topic,fact,analysis,router,validate):
     refs=[r["technique"] for r in analysis["references"] if "technique" in r]
     reject=set().union(*(r.get("fingerprints",[]) for r in analysis["references"]))
     data={"事实":fact["claim"],"短引文":fact["excerpt"],"问题":analysis["questions"][:5],
-          "镜头":[s["label"] for s in topic["shots"]],"拆解指标":refs[:3]}
+          "镜头":[s["label"] for s in topic["shots"]],"拆解指标":refs[:3],"同组对照仅作创作假设":analysis.get("comparison",{})}
     options=[]
     used=set()
     for angle in ["先给观众看反常结果，再追问原因","请观众猜一个可验证的选择，再用画面揭晓","先呈现代价，再转到关键证据"]:

@@ -78,6 +78,18 @@ def page(db,nonce,selected="",message="",busy=False):
                    + "".join(f'<a href="{media}{key}" target="_blank">{title}</a>' for key,title in
                              [("contact.jpg","分镜图"),("sources.json","事实依据"),("qa.json","质检"),("douyin.txt","发布文案")])
                    +'</nav>')
+            notes+='<div class="screen">'+form("room",button="打开逐镜审片室",kind="secondary")+'</div>'
+            summary=get(folder,"viral").get("comparison",{})
+            ranking=get(folder,"strategy").get("ranking",[])
+            if ranking:
+                leader=ranking[0]
+                hits=leader.get("matches",[])
+                signals="".join(f'<p>{esc(x.get("title",""))} · {esc(x.get("source",""))}</p>' for x in hits[:5])
+                notes+=('<details><summary>查看选题依据与备选开场</summary>'
+                        +f'<p>匹配信号 {len(hits)} 条 · 参考片 {summary.get("samples",0)} 部</p>'
+                        +(signals or '<p>暂无匹配信号，按题库或需求选题。</p>')
+                        +''.join(f'<p>{esc(t)}</p>' for t in writer.get("alternatives",[]))
+                        +'<p>'+esc(writer.get("decision",""))+'</p></details>')
         elif state in ("failed","rejected"):
             err=db.db.execute("SELECT role,payload FROM events WHERE job=? AND status='error' AND role!='orchestrator' ORDER BY seq DESC LIMIT 1",(jid,)).fetchone()
             notes='<p>检查项　'+esc("、".join(quality.get("errors",[])) or
@@ -110,7 +122,7 @@ def page(db,nonce,selected="",message="",busy=False):
         <footer>任务 {jid}　 ·　 接口费 {db.total(jid)} 分</footer></section></article>"""
     insights="".join(f'<p><b>{esc(r["series"])}</b> · {r["samples"]} 条 · {r["plays"]} 播放<br>{esc(r["next_action"])}</p>'
                      for r in db.db.execute("SELECT * FROM memory ORDER BY series"))
-    values={"notice":('<p class="notice">'+esc(message)+'</p>') if message else "",
+    values={"nonce":nonce,"notice":('<p class="notice">'+esc(message)+'</p>') if message else "",
             "create":create,"menu":"".join(menu),"review":detail,"count":str(len(jobs)),
             "refresh":'<meta http-equiv="refresh" content="8">' if active and
             (not current or current["state"] in ("running","queued")) else "",
@@ -125,6 +137,7 @@ class Desk(ThreadingHTTPServer):
         self.host=f"127.0.0.1:{self.server_port}"
         self.nonce=secrets.token_urlsafe(32)
         self.lock=threading.Lock()
+        self.review_lock=threading.Lock()
 
     def submit(self,daily=False):
         if not self.lock.acquire(False):
@@ -167,7 +180,10 @@ class Handler(BaseHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control","no-store")
         self.send_header("X-Content-Type-Options","nosniff")
-        self.send_header("Content-Security-Policy","default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+        if getattr(self,"is_review",False):
+            self.send_header("Content-Security-Policy","sandbox allow-scripts allow-downloads; default-src 'none'; media-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        else:
+            self.send_header("Content-Security-Policy","default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
         super().end_headers()
 
     def dispatch(self,post):
@@ -177,6 +193,22 @@ class Handler(BaseHTTPRequestHandler):
         try:
             url=urlsplit(self.path)
             if post:
+                if url.path=="/review-local":
+                    from .drop import LIMIT, receive
+                    if (self.headers.get("Origin")!="http://"+self.server.host or
+                        self.headers.get_content_type()!="multipart/form-data"):
+                        return self.send_error(403)
+                    size=int(self.headers.get("Content-Length","0"))
+                    if not 0<size<=LIMIT:
+                        raise ValueError("文件合计请控制在 80 MB 以内")
+                    if not self.server.review_lock.acquire(False):
+                        raise ValueError("审片室正在生成，请稍后再试")
+                    try:
+                        self.connection.settimeout(90)
+                        body=receive(self.headers["Content-Type"],self.rfile.read(size),self.server.nonce)
+                    finally:
+                        self.server.review_lock.release()
+                    return self.review_page(body)
                 if (url.path!="/action" or self.headers.get("Origin")!="http://"+self.server.host or
                         self.headers.get_content_type()!="application/x-www-form-urlencoded"):
                     return self.send_error(403)
@@ -188,6 +220,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not secrets.compare_digest(data.get("nonce","").encode(),self.server.nonce.encode()):
                     return self.send_error(403)
                 action,jid=data["action"],data["job"]
+                if action=="room":
+                    return self.review_room(db,jid)
                 if action=="produce":
                     jid=self.server.submit()
                 elif action=="approve":
@@ -226,6 +260,31 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(409)
         finally:
             db.db.close()
+
+    def review_room(self,db,jid):
+        from .room import build
+        job=db.job(jid)
+        if job["state"] not in ("review","ready","reported") or not job["seal"]:
+            return self.send_error(403)
+        source=db.folder(jid)/"master.mp4"
+        if source.is_symlink() or source.resolve().parent!=db.folder(jid):
+            return self.send_error(403)
+        if not self.server.review_lock.acquire(False):
+            raise ValueError("审片室正在生成，请稍后再试")
+        try:
+            body=build(source,get(source.parent,"viral").get("references",[]),
+                       get(source.parent,"writer").get("title","逐镜审片"),json.loads(job["seal"])["master.mp4"])
+        finally:
+            self.server.review_lock.release()
+        return self.review_page(body)
+
+    def review_page(self,body):
+        self.send_response(200)
+        self.send_header("Content-Type","text/html; charset=utf-8")
+        self.send_header("Content-Length",str(len(body)))
+        self.is_review=True
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_POST(self):
         self.dispatch(True)

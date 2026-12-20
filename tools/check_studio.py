@@ -24,7 +24,7 @@ def check(page, url, root):
     page.set_viewport_size({"width":390,"height":844})
     assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
     page.screenshot(path="studio-mobile.png",full_page=True)
-    page.get_by_role("checkbox").check()
+    page.locator('input[name="checked"]').check()
     page.get_by_role("button",name="通过并导出").click()
     page.get_by_label("发布后的数字作品号").fill("1234567890123")
     page.get_by_role("button",name="登记作品").click()
@@ -43,6 +43,30 @@ def check(page, url, root):
     assert read(first,"fact")["world"]["key"]!=read(second,"fact")["world"]["key"]
     assert read(second,"qa")["pass"]
     assert not (Path(root)/second/"delivery").exists()
+    page.get_by_role("button",name="打开逐镜审片室").click(timeout=120000)
+    page.wait_for_function("document.querySelector('video').readyState >= 1",timeout=120000)
+    assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+    page.get_by_role("button",name="标记此处").click()
+    page.locator("textarea").fill("检查角色视线")
+    with page.expect_download() as download:
+        page.locator("#export").click()
+    review=json.loads(Path(download.value.path()).read_text(encoding="utf8"))
+    assert review["marks"][0]["text"]=="检查角色视线" and "video" not in review
+    page.goto(url)
+    page.locator(".drop summary").click()
+    page.locator('input[name=source]').set_input_files(Path(root)/first/"master.mp4")
+    page.locator('input[name=references]').set_input_files(Path(root)/second/"master.mp4")
+    page.locator('input[name=rights]').check()
+    page.get_by_role("button",name="开始逐镜分析").click(timeout=120000)
+    expect(page.locator("#meta")).to_contain_text("1 部参考片",timeout=120000)
+    page.locator(".shot").first.click()
+    page.set_viewport_size({"width":1400,"height":960})
+    page.screenshot(path="studio-room.png",full_page=True)
+    page.locator('[data-view="blind"]').click()
+    for vote in ("继续看","划走"):
+        page.locator("video").evaluate("(el) => {el.muted = true; return el.play()}")
+        page.get_by_role("button",name=vote).click(timeout=10000)
+    expect(page.locator("#round")).to_contain_text("原版")
     comparison = Path(root)/"comparison.html"
     openings.screening(Path(root)/first/"master.mp4", comparison, alternative=6, cut=1.5)
     page.goto(comparison.resolve().as_uri())

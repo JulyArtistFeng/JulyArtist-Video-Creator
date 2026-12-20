@@ -45,6 +45,12 @@ def parser():
     opening.add_argument("output", type=Path)
     opening.add_argument("--alternative", type=float, help="替代镜头起点，单位秒")
     opening.add_argument("--cut", type=float, help="替换长度，单位秒")
+    room = subs.add_parser("room",help="生成离线审片室")
+    room.add_argument("file",type=Path)
+    room.add_argument("output",type=Path)
+    room.add_argument("--reference",action="append",type=Path,default=[])
+    room.add_argument("--analysis-rights",action="store_true")
+    room.add_argument("--title")
     a = subs.add_parser("analyze")
     a.add_argument("file")
     a.add_argument("--transcript")
@@ -76,6 +82,9 @@ def execute(db,args):
         return verify_sources(cfg)
     if cmd=="research":
         return research.collect(cfg)
+    if cmd=="room":
+        from .room import export
+        return export(args.file,args.output,args.reference,args.analysis_rights,args.title)
     if cmd=="openings":
         from .openings import screening
         return screening(args.file, args.output, args.alternative, args.cut)

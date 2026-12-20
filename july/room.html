@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';media-src data:;script-src 'unsafe-inline';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>七月 · 逐镜审片室</title>
+<style>
+:root{color-scheme:dark;--ink:#f6f6f2;--dim:#a3acb5;--line:#343a42;--cyan:#9ae2d4;--gold:#f6bf71}
+*{box-sizing:border-box}body{margin:0;background:#111419;color:var(--ink);font:15px/1.65 system-ui,"Microsoft Yahei",sans-serif}
+header,main{margin:auto;max-width:1380px;padding:0 4vw}header{height:74px;display:flex;gap:16px;align-items:center;border-bottom:1px solid var(--line)}
+header b{font-size:19px;letter-spacing:.06em}header small{margin-left:auto}header i{height:27px;width:27px;border-radius:50%;background:radial-gradient(circle at 71% 25%,#111419 45%,var(--gold) 48%)}
+main{display:grid;grid-template-columns:minmax(265px,36%) minmax(0,1fr);gap:4vw;padding-top:32px;padding-bottom:65px}
+aside{position:sticky;top:25px;align-self:start;min-width:0}video{display:block;background:#06080a;border:1px solid var(--line);width:100%;max-height:73vh;aspect-ratio:9/16;object-fit:contain;border-radius:14px}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;border-radius:8px;background:#242931;border:1px solid #39424c;padding:8px 14px;font-size:14px;transition:background .15s}
+button:hover{background:#363f4a}button:focus-visible,textarea:focus-visible{outline:2px solid var(--gold)}button:disabled{opacity:.4;cursor:default}
+.key{background:var(--gold);color:#231b11;border-color:transparent;font-weight:650}.key:hover{background:#ffda9f}
+#clock{font:15px ui-monospace,monospace;color:var(--cyan);margin-right:auto}.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tools{margin-top:12px}
+small,p,footer{color:var(--dim);font-size:13px}p{margin:8px 0 14px}h1{font-size:clamp(23px,2.8vw,41px);margin:3px 0 6px;line-height:1.3;overflow-wrap:anywhere;letter-spacing:-.025em}h2{font-size:17px;margin:22px 0 12px}
+.label{font-size:11px;color:var(--gold);letter-spacing:.14em;font-weight:650}#meta{font-variant-numeric:tabular-nums}
+nav{display:flex;gap:17px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:20px 0}
+nav button{color:#b0b9c2;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 0;font-size:15px}
+nav button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}nav button:hover{background:none;color:white}
+#timeline{display:flex;gap:2px;overflow:hidden;border-radius:5px;margin-top:6px}#timeline button{padding:0;overflow:hidden;height:29px;min-width:1px;border-radius:0;border:0;background:#345454;color:#e1f7f3;font:12px monospace}
+#timeline button:nth-child(even){background:#344755}#timeline button.on{background:var(--gold);color:#18120e}
+canvas{display:block;width:100%;height:48px;cursor:crosshair;margin:6px 0 0}
+.ticks{display:flex;justify-content:space-between;color:var(--dim);font:11px monospace}
+#shots{display:grid;gap:6px;max-height:302px;overflow:auto}
+.shot,.columns{display:grid;grid-template-columns:1.05fr 1.65fr 1fr 1fr 1fr;align-items:center;gap:4px;font-size:13px;text-align:left;padding:10px;font-variant-numeric:tabular-nums}
+.columns{color:var(--dim)}.shot{background:#1a1e25;border-color:transparent}.shot.on{border-color:var(--gold)}.shot b{color:var(--gold);font:14px monospace}
+.issue{background:#1a2026;border-radius:10px;border:1px solid #303841;padding:15px;margin-bottom:12px}
+.issue button{font:13px monospace;color:var(--cyan);margin-right:12px}.issue p{margin:7px 0}.issue strong{font-size:14px}
+.ref{padding:12px 0;border-bottom:1px solid var(--line)}.ref small{display:block}.strip{display:flex;height:14px;margin:10px 0 2px;gap:1px}.strip i{background:#6daaa5}.strip i:nth-child(even){background:#3b5967}.ref:first-child .strip i:nth-child(odd){background:var(--gold)}
+textarea{resize:vertical;width:100%;border:1px solid var(--line);border-radius:8px;background:#1b2027;padding:12px;margin:9px 0}
+footer{margin-top:25px;border-top:1px solid var(--line);padding-top:16px}summary{cursor:pointer;color:var(--cyan)}
+[hidden]{display:none!important}
+@media(max-width:740px){header{height:54px;gap:9px}header small{display:none}main{display:block;padding-top:12px}aside{position:relative;top:0;margin-bottom:15px}video{max-height:42vh;aspect-ratio:16/12}
+#clock{font-size:13px}button{font-size:13px;padding:7px 10px}nav{gap:13px;margin:12px 0}nav button{font-size:14px}h1{font-size:23px}.shot,.columns{padding:8px 5px;font-size:12px;grid-template-columns:.85fr 1.3fr .9fr 1fr 1fr}#shots{max-height:209px}header b{font-size:16px}}
+</style></head>
+<body><header><i></i><b>七月制片室</b><small>本地审片　 /　 不上传素材</small><button id="export">导出审片记录 ↓</button></header>
+<main><aside><video id="movie" controls playsinline preload="auto"></video>
+<div class="flex tools"><span id="clock">00:00.00</span><button id="replay">从头播放</button><button id="mark">标记此处</button></div>
+<p id="hint">预览副本仅用于审片，母片保持不变。</p></aside>
+<section><div class="label">DIRECTOR　/　逐镜审片</div><h1 id="title"></h1><p id="meta"></p>
+<div id="tracks"><div id="timeline"></div><canvas width="1200" height="96" aria-label="每 0.1 秒的音量变化，点击定位"></canvas><div class="ticks"></div></div>
+<nav><button data-view="edit">镜头</button><button data-view="notes">复核建议</button><button data-view="refs">参考对照</button><button data-view="blind">三秒盲测</button><button data-view="log" id="count">标记</button></nav>
+<div id="edit"><div class="columns"><span>镜头</span><span>起点</span><span>时长</span><span>画面变化</span><span>dBFS</span></div><div id="shots"></div><p>点选任意一段即可单独播放。按时间条定位，查看切换前后的动作是否连贯。</p></div>
+<div id="notes" hidden><div id="flags"></div><h2>值得试的剪法</h2><div id="ideas"></div></div>
+<div id="refs" hidden><div id="bars"></div><p id="summary"></p></div>
+<div id="blind" hidden><h2 id="round"></h2><p id="prompt"></p><div id="choices" class="flex"></div><p>每轮只改变开头画面，使用同一条原声。先后顺序随机。记录属于本次看片，不能推断平台留存。</p></div>
+<div id="log" hidden><p>点击标记的时间即可回看。关闭页面前请导出记录。</p><div id="list"></div></div>
+<footer><details><summary>怎么看这些数字</summary><p>画面变化来自每秒 20 次灰度采样的相邻帧平均差值。闪光可能误判为切换，渐变也可能漏检。色条按作品各自时长缩放，交替颜色表示相邻片段。dBFS 为信号电平，无法判断人声是否自然。静音和高频提示需要回听。分镜与建议属于审片辅助，发布决定仍由创作者作出。</p></details></footer>
+</section></main>
+<script>
+'use strict';
+const D=__REPORT__;
+const $=s=>document.querySelector(s),v=$('#movie'),F=D.film,segments=D.segments,marks=[],tabs=[...document.querySelectorAll('nav button')];
+const url=x=>'data:video/mp4;base64,'+x;
+const stamp=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+(t%60).toFixed(2).padStart(5,'0');
+function node(el,tag,txt,cls){let n=document.createElement(tag);n.textContent=txt;if(cls)n.className=cls;el.append(n);return n}
+function btn(el,text,fn,cls){let b=node(el,'button',text,cls);b.onclick=fn;return b}
+let stop=null,mode='',position=0,order=[],votes=[],results=null;
+$('#title').textContent=D.title;
+$('#meta').textContent=F.seconds.toFixed(2)+' 秒　 /　 '+segments.length+' 个候选片段　 /　 '+D.references.length+' 部参考片';
+function play(){v.play().catch(()=>{$('#hint').textContent='请点击播放器继续。'})}
+function seek(t,end=null){v.pause();stop=end;v.currentTime=t;play()}
+function tick(){
+ const t=v.currentTime;
+ $('#clock').textContent=stamp(t);
+ if(mode==='blind')return;
+ if(stop!==null&&t>=stop){const e=stop;stop=null;v.pause();v.currentTime=e}
+ segments.forEach((s,i)=>{const active=t>=s.start&&t<s.end;$('#shots').children[i].classList.toggle('on',active);$('#timeline').children[i].classList.toggle('on',active)});
+ draw(t);
+}
+function animate(){if(v.paused||v.ended)return;tick();requestAnimationFrame(animate)}
+v.onplay=animate;v.onseeked=tick;v.onloadedmetadata=tick;
+$('#replay').onclick=()=>seek(0);
+const canvas=$('canvas'),ctx=canvas.getContext('2d');
+function draw(t){
+ ctx.clearRect(0,0,1200,96);
+ const w=1200/Math.max(1,D.levels.length);
+ D.levels.forEach((d,i)=>{const h=1+90*Math.max(0,1+d/60);ctx.fillStyle=i/10<t?'#a5e6d7':'#53777b';ctx.fillRect(w*i,(96-h)/2,Math.max(1,w*.78),h)});
+ ctx.fillStyle='#ffc475';ctx.fillRect(1200*t/F.seconds,0,3,96);
+}
+canvas.onclick=e=>seek(e.offsetX/canvas.clientWidth*F.seconds);
+for(let i=0;i<5;i++)node($('.ticks'),'span',stamp(F.seconds*i/4));
+segments.forEach((s,i)=>{
+ let id=String(i+1).padStart(2,'0'),len=s.end-s.start;
+ let b=btn($('#timeline'),len/F.seconds>.047?id:'',()=>seek(s.start));
+ b.style.flex=String(len);b.title='从 '+stamp(s.start)+' 播放';b.setAttribute('aria-label',b.title);
+ let row=btn($('#shots'),'',()=>seek(s.start,s.end),'shot');node(row,'b',id+' ▶');
+ for(let t of [stamp(s.start),len.toFixed(2)+'s',s.motion?.toFixed(1)??'—',s.rms_dbfs?.toFixed(1)??'—'])node(row,'span',t)
+});
+function note(parent,a){
+ const item=node(parent,'div','','issue');btn(item,stamp(a.t)+' ▶',()=>seek(Math.max(0,a.t-.32),a.end?a.end+.22:Math.min(F.seconds,a.t+3)));
+ node(item,'strong',a.title);if(a.why)node(item,'p',a.why);node(item,'p',a.try);
+}
+D.alerts.forEach(a=>note($('#flags'),a));D.ideas.forEach(a=>note($('#ideas'),a));
+if(!D.alerts.length)node($('#flags'),'p','未触发静止、静音或频段提示。请继续检查视线、台词和角色一致性。');
+[F,...D.references].forEach((r,i)=>{
+ let el=node($('#bars'),'div','','ref');node(el,'b',(i?'参考 '+i:'本片')+'　'+r.seconds.toFixed(2)+' 秒');
+ let line=node(el,'div','','strip'),t=[0,...r.cuts,r.seconds];
+ t.slice(1).forEach((e,k)=>{let s=node(line,'i','');s.style.flex=String(e-t[k]);s.title=stamp(t[k])+' — '+stamp(e)});
+ node(el,'small','段长中位 '+r.median.toFixed(2)+' 秒　·　前三秒 '+r.opening+' 个切点　·　开场 '+(r.db?.toFixed(1)??'—')+' dBFS')
+});
+$('#summary').textContent=D.references.length?'同组留存对照 '+D.context.pairs.length+' 组。'+D.context.note:'本次未导入独立参考片，未作传播效果推断。';
+function renderMarks(){
+ let box=$('#list');box.replaceChildren();$('#count').textContent='标记 '+marks.length;
+ marks.forEach((m,i)=>{let n=node(box,'div','','issue');btn(n,stamp(m.t)+' ▶',()=>seek(m.t));btn(n,'移除',()=>{marks.splice(i,1);renderMarks()});
+ let a=node(n,'textarea',m.text);a.placeholder='哪里需要重拍、重录或剪短？';a.maxLength=800;a.oninput=()=>m.text=a.value})
+}
+$('#mark').onclick=()=>{v.pause();marks.unshift({t:+v.currentTime.toFixed(2),text:''});view('log');renderMarks();$('textarea').focus()};
+function next(){
+ let n=votes.length,box=$('#choices');box.replaceChildren();
+ $('#round').textContent='第 '+(n+1)+' 段 / 共 2 段';
+ $('#prompt').textContent='看完这三秒，再决定是否继续。';v.src=url(D.clips[order[n]]);
+ btn(box,'播放这一段',play,'key');
+ v.onended=()=>{box.replaceChildren();for(let text of ['继续看','划走'])btn(box,text,()=>{votes.push(text);if(votes.length===1)next();else finish()})}
+}
+function finish(){
+ v.onended=null;results={original:votes[order.indexOf(0)],alternate:votes[order.indexOf(1)]};
+ $('#round').textContent='原版 · '+results.original+'　 /　 倒叙 · '+results.alternate;
+ $('#prompt').textContent='替换了前 '+D.experiment.replaced_frames+' 帧。倒叙取自 '+D.experiment.alternate_start_s.toFixed(2)+' 秒。';
+ let box=$('#choices');box.replaceChildren();btn(box,'重新盲测',begin);
+ ['重看原版','重看倒叙'].forEach((t,i)=>btn(box,t,()=>{v.src=url(D.clips[i]);play()}))
+}
+function begin(){votes=[];results=null;order=Math.random()<.5?[1,0]:[0,1];next()}
+function view(name){
+ if(name===mode)return;
+ v.pause();stop=null;v.onended=null;
+ tabs.forEach(t=>{let active=t.dataset.view===name;t.setAttribute('aria-pressed',active);$('#'+t.dataset.view).hidden=!active});
+ if(name==='blind'){position=v.currentTime;mode=name;begin()}
+ else if(mode==='blind'||!mode){mode=name;v.src=url(D.video);v.currentTime=position}else mode=name;
+ $('#tracks').hidden=mode==='blind';$('#mark').disabled=mode==='blind';
+ $('#hint').textContent=mode==='blind'?'三秒盲测 · 先听看，再选择。':'预览副本仅用于审片，母片保持不变。';
+}
+tabs.forEach(t=>t.onclick=()=>view(t.dataset.view));
+if(!D.clips.length){let t=$('[data-view=blind]');t.disabled=true;t.textContent='暂无替代开场'}
+$('#export').onclick=()=>{
+ const {video,clips,...report}=D;
+ const a=document.createElement('a');a.download='review.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({...report,marks,results},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+};
+view('edit');draw(0);
+</script></body></html>

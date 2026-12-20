@@ -117,23 +117,31 @@ def collect(cfg):
 
 
 def reverse(cfg, trend, router):
+    from . import comparison
     reports = []
+    seen = {}
     for ref in cfg["references"]:
         if ref.get("analysis_rights") is not True or not ref.get("source"):
             raise PermissionError("参考片需提供来源和分析许可")
         src = Path(ref["file"]).resolve()
+        fingerprint = digest(src)
+        if fingerprint in seen:
+            if seen[fingerprint]!=ref.get("retention"):
+                raise ValueError("同一参考片的留存数据冲突")
+            continue
+        seen[fingerprint]=ref.get("retention")
         text = Path(ref["transcript"]).read_text("utf-8-sig") if ref.get("transcript") else ""
         result = analyze(src, text, ref.get("comments", []))
         result["technique"]=editorial.study(result,text,ref.get("comments",[]))
         result["fingerprints"]=sorted(editorial.fingerprints(text[:24000]))
-        result.update(source=ref["source"],sha256=digest(src),audience=ref.get("audience"))
+        result.update(source=ref["source"],sha256=fingerprint,audience=ref.get("audience"),retention=ref.get("retention"))
         if cfg["models"] and text:
             result["reading"] = router.ask(
                 "分析转录的开头承诺、叙事转折、节奏与评论需求，只归纳方法。返回 JSON 对象，"
                 "键 hook, pivot, rhythm, demand，禁止复制语句。", {"text":text[:4500],"data":result})
         reports.append(result)
     length = statistics.median(r["median_segment_s"] for r in reports) if reports else None
-    return {"references":reports,"reference_shot_s":length,
+    return {"references":reports,"reference_shot_s":length,"comparison":comparison.evidence(reports),
             "questions":[q for r in reports for q in r["questions"]] +
                         [s["title"] for s in trend["signals"] if s["type"]=="demand"]}
 
