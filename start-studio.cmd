@@ -17,6 +17,10 @@ if "%~1"=="--check" (
     "%PYEXE%" -m july studio --help || goto failed
     exit /b 0
 )
+if /i "%~1"=="--atelier" (
+    "%PYEXE%" -m july.atelier_desk || goto failed
+    exit /b 0
+)
 set "CONFIG=examples\observatory.json"
 if exist "local\channel.json" set "CONFIG=local\channel.json"
 set "VOICEOPT="

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/windows.yml', 'start-studio.cmd', 'pyproject.toml']
+    paths: ['.github/workflows/windows.yml', 'start-studio.cmd', 'start-atelier.cmd', 'july/atelier_desk.py', 'pyproject.toml']
 permissions:
   contents: read
 jobs:
@@ -22,5 +22,7 @@ jobs:
         run: |
           python -m venv .venv
           call start-studio.cmd --check
+          if errorlevel 1 exit /b 1
+          .venv\Scripts\python.exe -c "import july.atelier_desk as desk; desk.tk.Tk.mainloop=lambda self: self.destroy(); desk.main()"
           if errorlevel 1 exit /b 1
           .venv\Scripts\python.exe -m unittest tests.test_desk tests.test_imports -v

@@ -4,11 +4,13 @@
 [![Studio](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/studio.yml/badge.svg)](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/studio.yml)
 [![Windows](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/windows.yml/badge.svg)](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/windows.yml)
 
-**七月制片室 · v0.6.0 跨题材实验版**
+**七月制片室 · v0.7.0 广告导演实验版**
+
+**广告导演室**　Windows 双击 `start-atelier.cmd`。选照片、写拍摄意图，用六种风格生成带时码的导演工作本。输入参考片可逐镜排查换角范围。纸杯分支可以直接渲染带音乐的三维试片，需要 C 编译器。其他商品和人物的生成需要本机模型，换角还需要动态遮罩。已测试三段眼部插镜，完整多人替换尚待验证。[安装、模型接线、示例与验收范围](docs/ATELIER.md)
 
 **开始 P6**　Windows 双击 `start-experiments.cmd`，在独立工作区依次制作拍频、近邻投票和双车冲刺。默认无旁白，操作顺序由选题排序决定。[三条生产线、复现命令和评测范围](docs/P6.md) · [自动横评与原片](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/comparison.yml)
 
-当前优先做四件事。识别正在升温的选题，研究观众为何停留，比较不同的原创开头，逐镜审核成片。用户手动发布，长期经营与变现后置。
+当前优先打磨商品质感、角色连续性、镜头语言、配音和审片。保留热点研究和开场对照。用户手动发布，长期经营与变现后置。
 
 [观看《借光》工作流与审片包](https://github.com/JulyArtistFeng/JulyArtist-Video-Creator/actions/workflows/film.yml) · [创意工作流、三维短片复现与配音试听](docs/CREATIVE.md)
 
