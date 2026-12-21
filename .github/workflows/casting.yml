@@ -45,6 +45,9 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
+          from july import speech, casting
+          for sid in casting.SPEAKERS:
+              speech.synthesize([Path(f"casting/tea-{sid}.wav")], ["山入杯中，风也慢了。"], speed=0.97, sid=sid)
           results=json.loads(Path('casting/results.json').read_text())
           assert len(results)==6 and all(len(r['audit']['shots'])==3 for r in results)
           print([(t['profile']['sid'], t['eligible']) for t in results])
@@ -57,3 +60,4 @@ jobs:
           path: |
             casting/listen.html
             casting/results.json
+            casting/tea-*.wav
